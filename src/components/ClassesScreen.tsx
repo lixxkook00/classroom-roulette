@@ -15,6 +15,8 @@ interface Props {
   onPlaySet: (id: string) => void
   /** Which inner tab to open first (from the link #/classes?tab=…). */
   initialSection?: Section
+  /** Set when a teacher account is signed in. */
+  cloud?: { email: string; onImportLocal: () => void }
 }
 
 export type Section = 'students' | 'sets' | 'questions'
@@ -46,7 +48,7 @@ function Svg({ children }: { children: ReactNode }) {
   )
 }
 
-export function ClassesScreen({ data, setData, updateClass, onPlaySet, initialSection = 'students' }: Props) {
+export function ClassesScreen({ data, setData, updateClass, onPlaySet, initialSection = 'students', cloud }: Props) {
   const { t, elName } = useI18n()
   const cls = data.classes.find((c) => c.id === data.activeClassId) ?? null
 
@@ -285,7 +287,12 @@ export function ClassesScreen({ data, setData, updateClass, onPlaySet, initialSe
 
             <div className="backup">
               <span className="chalk-label">{t('backup')}</span>
-              <p className="backup__hint">{t('backupHint')}</p>
+              <p className="backup__hint">{cloud ? t('backupHintCloud', { email: cloud.email }) : t('backupHint')}</p>
+              {cloud && (
+                <button type="button" className="btn btn--small" onClick={cloud.onImportLocal}>
+                  {t('importOpen')}
+                </button>
+              )}
               <div className="row">
                 <button type="button" className="btn btn--small" onClick={exportBackup}>
                   {t('export')}

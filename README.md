@@ -244,7 +244,68 @@ add `VITE_TEACHER_PIN` = your password, then redeploy. Locally, put `VITE_TEACHE
 device again.
 
 Note: this keeps students out of the teacher screens on their own phones; it is not bank-grade
-security (the class lists only ever live in the teacher's own browser anyway).
+security. Without a Google sign-in, class lists only live in that browser.
+
+## Teacher accounts (Google sign-in)
+
+Teachers can sign in with their Gmail (*Giáo viên → Đăng nhập bằng Google*). Each teacher then gets
+their own private account: classes, students, spin settings, question sets, element sets, running
+rounds and team battles, and battle history are saved to it automatically and open on any computer,
+phone or projector PC they sign in on. The password still works as before for using the app without
+an account (it shows that browser's own data).
+
+- **Moving what's already on a computer:** the first time a teacher signs in on a device, a list of
+  the classes and sets saved in that browser appears with checkboxes (the sample class is unticked).
+  Ticked items are copied into the account, together with each class's round, battle and history.
+  Nothing is deleted from the device. The list can be opened again any time from the account menu
+  (top right) or *Lớp học → Chuyển dữ liệu từ máy này*; items already in the account are marked and
+  replace the account's copy if ticked.
+- **Saving:** changes save about a second after they're made (the dot by the teacher's name is
+  yellow while saving, green when saved). Without internet the app keeps working and uploads
+  when the connection is back. Two devices signed in to the same account update each other live
+  (if both edit at the same moment, the later save wins).
+- **Signing out** (account menu) removes the account's data from that device, so it's safe on a
+  shared school computer.
+- Uploaded audio / video files still stay on the device they were added on; YouTube links travel
+  with the questions.
+- Students never sign in, and their phones never download the sign-in code.
+
+Without the Firebase settings below the sign-in button doesn't appear and everything works as before.
+
+### Setting it up (once, about 10 minutes, free)
+
+1. Go to <https://console.firebase.google.com>, sign in with your Google account and click
+   **Create a project** (e.g. `lop-khtn-thay-qui`). Google Analytics isn't needed.
+2. **Build → Authentication → Get started → Sign-in method → Google → Enable**, choose a support
+   email, **Save**.
+3. Still in Authentication: **Settings → Authorized domains → Add domain**, add your site address
+   without `https://` (e.g. `lequangqui-classroom.vercel.app`, and any custom domain). `localhost` is
+   already there for testing.
+4. **Build → Firestore Database → Create database**: pick a location close to you
+   (e.g. `asia-southeast1` (Singapore)), start in **production mode**.
+5. In Firestore, open the **Rules** tab, replace everything with the contents of
+   [`firestore.rules`](firestore.rules) and click **Publish**. This is what keeps each teacher's
+   data private.
+6. **Project settings** (gear icon) → **Your apps → Web (`</>`)**, give it a name, register (no
+   Hosting needed). Copy the four values from the `firebaseConfig` it shows.
+7. In Vercel → *Project → Settings → Environment Variables*, add:
+
+   | Name | Value from `firebaseConfig` |
+   | --- | --- |
+   | `VITE_FIREBASE_API_KEY` | `apiKey` |
+   | `VITE_FIREBASE_AUTH_DOMAIN` | `authDomain` |
+   | `VITE_FIREBASE_PROJECT_ID` | `projectId` |
+   | `VITE_FIREBASE_APP_ID` | `appId` |
+
+   then **Deployments → ⋯ → Redeploy**. For your own computer, put the same lines in `.env.local`
+   (see `.env.example`).
+
+These values aren't secret (they're in every Firebase web app); the security rules from step 5 are
+what protect the data. The free Spark plan is far more than a school needs: each save is one small
+write.
+
+To see the data: Firebase console → Firestore → `teachers` (one document per teacher, named by their
+account id, showing their email and number of classes).
 
 ## Deploy to Vercel
 
@@ -252,8 +313,9 @@ security (the class lists only ever live in the teacher's own browser anyway).
 2. In Vercel, **Add New → Project** and import the repo.
 3. Vercel detects Vite automatically (build: `npm run build`, output: `dist`). Click **Deploy**.
 
-No server or environment variables are needed. The app uses hash URLs (`#/classes`),
-so no rewrite rules are needed either.
+No server is needed; environment variables are optional (teacher password, and the Firebase
+settings for Google sign-in, see above). The app uses hash URLs (`#/classes`), so no rewrite
+rules are needed either.
 
 ## Project layout
 
@@ -298,6 +360,9 @@ src/
     ClassesScreen.tsx       class & student manager
     ImportDialog.tsx        paste / drop a class list with live preview
     controls.tsx            chalk dropdown and switch
+    AccountMenu.tsx         signed-in teacher's chip: save status, move data, sign out
+    ImportLocalDialog.tsx   pick which classes / sets on this device go into the account
+  cloud/                    teacher accounts: Google sign-in, saving to Firestore, moving local data
   chem/                     Hoá học tab: games, labs, formula parser, pH and problem maths
   physics/                  Vật lí tab: lens, refraction, sound, circuits, energy, floating, lever, Sun & Moon, trainer
   index.css                 chalkboard theme
@@ -320,3 +385,14 @@ npx tsx scripts/check-physics.ts
 
 Checks thin-lens images, refraction and critical angles, series / parallel / mixed circuits (power in = power out),
 floating fractions, lever balance, Moon phases, energy conservation, and recomputes 8,000 generated problems.
+
+## Checking the account logic
+
+```bash
+npx tsx scripts/check-cloud.ts
+```
+
+Checks that saving to the account record and reading it back loses nothing (battle history is
+stored per class), and that moving this device's classes into an account copies the right things:
+picked classes with their round / battle / history, settings only into a fresh account, same id
+replaces, nothing changed that wasn't picked.

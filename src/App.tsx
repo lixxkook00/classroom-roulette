@@ -1,10 +1,17 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Section } from './components/ClassesScreen'
 import { ExploreScreen } from './components/ExploreScreen'
 import { GuessScreen, type SharedSet } from './components/GuessScreen'
+import { AccountMenu } from './components/AccountMenu'
+import { ImportLocalDialog } from './components/ImportLocalDialog'
 import { PinDialog } from './components/PinDialog'
+import { AccountProvider } from './cloud/account'
+import { useAccount } from './cloud/accountContext'
+import { hasNewLocal, mergeLocal, type Pick } from './cloud/merge'
+import type { CloudUser } from './cloud/types'
+import { useTeacherData, type SyncStatus } from './cloud/useTeacherData'
 import { LangProvider, useI18n } from './i18n'
-import { cleanElements, useAppData, type QuestionSet } from './store'
+import { cleanElements, type QuestionSet } from './store'
 import { useLandscape } from './rotate'
 import { supportsViewTransitions, viewTransition } from './util'
 
@@ -52,7 +59,28 @@ function saveUnlock(on: boolean, remember = true) {
   }
 }
 
-const ICONS: Record<View | 'lock' | 'key' | 'rotate', ReactNode> = {
+/* ---------- "move this device's data into the account", offered once per account ---------- */
+const IMPORT_SEEN_KEY = 'element-roulette:import-seen'
+/** Accounts that were already offered this device's data (space-separated ids). */
+function readImportSeen(): string {
+  try {
+    return localStorage.getItem(IMPORT_SEEN_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+function markImportSeen(uid: string): string {
+  const list = [...new Set([...readImportSeen().split(' ').filter(Boolean), uid])].join(' ')
+  try {
+    localStorage.setItem(IMPORT_SEEN_KEY, list)
+  } catch {
+    /* ignore */
+  }
+  return list
+}
+
+const ICONS: Record<View | 'lock' | 'key' | 'rotate' | 'cloud', ReactNode> = {
+  cloud: <path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8a4 4 0 0 1 0 10zM12 15V10M9.5 12.5 12 10l2.5 2.5" />,
   spin: (
     <>
       <circle cx="12" cy="12" r="9" />
@@ -142,7 +170,16 @@ function TabIcon({ name }: { name: keyof typeof ICONS }) {
   )
 }
 
-function Tabs({ view, teacher, onTeacher, onLock }: { view: View; teacher: boolean; onTeacher: () => void; onLock: () => void }) {
+interface TabsAccount {
+  user: CloudUser | null
+  status: SyncStatus
+  /** Offered to a teacher who unlocked with the password, when Google sign-in is set up. */
+  onSignIn?: () => void
+  onImport: () => void
+  onSignOut: () => void
+}
+
+function Tabs({ view, teacher, onTeacher, onLock, account }: { view: View; teacher: boolean; onTeacher: () => void; onLock: () => void; account: TabsAccount }) {
   const { t } = useI18n()
   const views = teacher ? VIEWS : STUDENT_VIEWS
   const landscape = useLandscape()
@@ -173,11 +210,21 @@ function Tabs({ view, teacher, onTeacher, onLock }: { view: View; teacher: boole
           <TabIcon name="rotate" />
         </button>
       )}
-      {teacher ? (
-        <button type="button" className="tab tab--tool" onClick={onLock} title={t('lockTitle')} aria-label={t('lockTitle')}>
-          <TabIcon name="lock" />
-          <span className="tab__label">{t('lock')}</span>
-        </button>
+      {account.user ? (
+        <AccountMenu user={account.user} status={account.status} onImport={account.onImport} onSignOut={account.onSignOut} />
+      ) : teacher ? (
+        <>
+          {account.onSignIn && (
+            <button type="button" className="tab tab--tool" onClick={account.onSignIn} title={t('signInTitle')}>
+              <TabIcon name="cloud" />
+              <span className="tab__label">{t('signIn')}</span>
+            </button>
+          )}
+          <button type="button" className="tab tab--tool" onClick={onLock} title={t('lockTitle')} aria-label={t('lockTitle')}>
+            <TabIcon name="lock" />
+            <span className="tab__label">{t('lock')}</span>
+          </button>
+        </>
       ) : (
         <button type="button" className="tab tab--tool" onClick={onTeacher} title={t('pinTitle')}>
           <TabIcon name="key" />
@@ -221,14 +268,25 @@ function sharedSetFrom(params: URLSearchParams): SharedSet | null {
 }
 
 function Screens() {
-  const { data, setData, updateClass } = useAppData()
+  const { t } = useI18n()
+  const account = useAccount()
+  const store = useTeacherData()
+  const { data, setData, updateClass } = store
   const [route, setRoute] = useState<Route>(readRoute)
-  const [teacher, setTeacher] = useState(isUnlocked)
+  // Unlocked with the teacher password on this device; signing in with Google also counts as a teacher.
+  const [pinTeacher, setPinTeacher] = useState(isUnlocked)
+  const signedIn = account.status === 'in' && !!account.user
+  const teacher = pinTeacher || signedIn
   const [pinOpen, setPinOpen] = useState(false)
   const [afterUnlock, setAfterUnlock] = useState<View>('spin')
+  const [importOpen, setImportOpen] = useState(false)
+  const [importSeen, setImportSeen] = useState(readImportSeen)
+  const [notice, setNotice] = useState<string | null>(null)
+  const goAfterSignIn = useRef<View | null>(null)
 
-  // Students only get the two learning tabs; anything else lands on the table.
-  const allowed = teacher || STUDENT_VIEWS.includes(route.view)
+  // Students only get the learning tabs; anything else lands on the table. While a saved Google
+  // sign-in is still being checked, wait rather than bouncing the teacher to the table.
+  const allowed = teacher || STUDENT_VIEWS.includes(route.view) || account.status === 'checking'
   const view: View = allowed ? route.view : 'table'
 
   useEffect(() => {
@@ -270,14 +328,56 @@ function Screens() {
   const unlock = (remember: boolean) => {
     saveUnlock(true, remember)
     setPinOpen(false)
-    setTeacher(true)
+    setPinTeacher(true)
     go(HASH[afterUnlock])
   }
 
   const lock = () => {
     saveUnlock(false)
-    if (STUDENT_VIEWS.includes(view)) setTeacher(false)
-    else viewTransition('back', () => setTeacher(false))
+    if (STUDENT_VIEWS.includes(view)) setPinTeacher(false)
+    else viewTransition('back', () => setPinTeacher(false))
+  }
+
+  const googleSignIn = async () => {
+    const problem = await account.signIn()
+    if (!problem) {
+      setPinOpen(false)
+      goAfterSignIn.current = afterUnlock
+    }
+    return problem
+  }
+
+  // Open the screen the teacher was heading for once the account is confirmed.
+  useEffect(() => {
+    if (account.status !== 'in' || !goAfterSignIn.current) return
+    const next = goAfterSignIn.current
+    goAfterSignIn.current = null
+    window.location.hash = HASH[next]
+  }, [account.status])
+
+  const signOut = async () => {
+    setImportOpen(false)
+    // Signing out wipes the account's copy on this device, so upload what's left first.
+    if (!(await store.flushNow()) && !window.confirm(t('signOutUnsaved'))) return
+    await account.signOut()
+  }
+
+  // After signing in, offer to bring this device's classes along (once per account and device).
+  const uid = account.user?.uid
+  const seen = !!uid && importSeen.split(' ').includes(uid)
+  const offerImport = useMemo(
+    () => signedIn && !store.loading && !seen && hasNewLocal(store.localData, data),
+    [signedIn, store.loading, seen, store.localData, data],
+  )
+  const closeImport = () => {
+    setImportOpen(false)
+    if (uid) setImportSeen(markImportSeen(uid))
+  }
+  const doImport = (pick: Pick) => {
+    const n = pick.classes.length + pick.questionSets.length + pick.elementSets.length
+    setData((d) => mergeLocal(d, store.localData, pick))
+    closeImport()
+    setNotice(t('importDone', { n }))
   }
 
   useDocumentTitle(view)
@@ -297,15 +397,40 @@ function Screens() {
     [setData],
   )
 
+  const teacherScreen = view === 'spin' || view === 'classes'
+  const waitForAccount = store.loading && (teacherScreen || view === 'guess')
+
   const params = route.params
   const shared = view === 'guess' ? sharedSetFrom(params) : null
   const mine = view === 'guess' ? params.get('mine') : null
 
   return (
     <div className="frame">
-      <Tabs view={view} teacher={teacher} onTeacher={() => askTeacher('spin')} onLock={lock} />
+      <Tabs
+        view={view}
+        teacher={teacher}
+        onTeacher={() => askTeacher('spin')}
+        onLock={lock}
+        account={{
+          user: signedIn ? account.user : null,
+          status: store.status,
+          onSignIn: account.status === 'out' ? () => askTeacher(view) : undefined,
+          onImport: () => setImportOpen(true),
+          onSignOut: () => void signOut(),
+        }}
+      />
+      {notice && (
+        <div className="notice notice--toast" role="status" onAnimationEnd={() => setNotice(null)}>
+          {notice}
+        </div>
+      )}
       <Suspense fallback={<div className="board" />}>
-        {view === 'classes' ? (
+        {waitForAccount ? (
+          <div className="board board--wait" role="status">
+            <span className="wait-dot" aria-hidden="true" />
+            <span className="chalk-title chalk-title--md">{t('syncLoading')}</span>
+          </div>
+        ) : view === 'classes' ? (
           <ClassesScreen
             key={params.get('tab') ?? ''}
             data={data}
@@ -313,6 +438,7 @@ function Screens() {
             updateClass={updateClass}
             onPlaySet={(id) => go(`#/guess?mine=${encodeURIComponent(id)}`)}
             initialSection={(['sets', 'questions'] as Section[]).find((s) => s === params.get('tab'))}
+            cloud={signedIn && account.user ? { email: account.user.email, onImportLocal: () => setImportOpen(true) } : undefined}
           />
         ) : view === 'table' ? (
           <ExploreScreen canShare={teacher} initialMode={params.get('trend')} key={params.get('trend') ?? ''} />
@@ -335,7 +461,10 @@ function Screens() {
         )}
       </Suspense>
       <Credit />
-      {pinOpen && <PinDialog onUnlock={unlock} onClose={() => setPinOpen(false)} />}
+      {pinOpen && <PinDialog onUnlock={unlock} onClose={() => setPinOpen(false)} onGoogle={account.status === 'off' ? undefined : googleSignIn} />}
+      {signedIn && account.user && !store.loading && (importOpen || offerImport) && (
+        <ImportLocalDialog local={store.localData} account={data} email={account.user.email} onImport={doImport} onClose={closeImport} />
+      )}
     </div>
   )
 }
@@ -343,7 +472,9 @@ function Screens() {
 export default function App() {
   return (
     <LangProvider>
-      <Screens />
+      <AccountProvider>
+        <Screens />
+      </AccountProvider>
     </LangProvider>
   )
 }

@@ -125,6 +125,9 @@ export type SpinMode = 'table' | 'card'
 
 const STORAGE_KEY = 'element-roulette:v1'
 
+/** Name of the sample class a new device starts with. */
+export const DEMO_CLASS_NAME = 'Lớp mẫu (Demo)'
+
 export const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
@@ -149,7 +152,7 @@ function demoData(): AppData {
     'Vũ Ngọc Lan', 'Đặng Quốc Minh', 'Bùi Khánh Linh', 'Đỗ Thành Nam', 'Ngô Phương Thảo',
     'Dương Hải Phong', 'Trần Bảo Ngọc', 'Lý Gia Hân', 'Phan Đức Huy', 'Võ Minh Thư',
   ]
-  const demo: ClassRoom = { id: uid(), name: 'Lớp mẫu (Demo)', students: names.map(newStudent) }
+  const demo: ClassRoom = { id: uid(), name: DEMO_CLASS_NAME, students: names.map(newStudent) }
   return { version: 1, classes: [demo], activeClassId: demo.id, skipTested: true, shareAll: true, mode: 'table', elementSets: [], questionSets: [], activeQuestionSetId: null, rounds: {}, battles: {}, battleHistory: {} }
 }
 
@@ -270,7 +273,8 @@ function load(): AppData {
   return demoData()
 }
 
-export function useAppData() {
+/** The data kept in this browser (used when no teacher account is signed in). */
+export function useLocalData() {
   const [data, setData] = useState<AppData>(load)
 
   useEffect(() => {
