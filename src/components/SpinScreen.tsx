@@ -1,10 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type SetStateAction } from 'react'
+import { answerEvents, nextTurn, ranking, streakOf, teamOfStudent, toRecord, turnTeam, type Battle, type ScoreEvent } from '../battle'
 import { CATEGORY_ORDER, ELEMENTS } from '../data/elements'
 import { useI18n } from '../i18n'
 import { playTick, playWin } from '../sound'
-import { elementsOf, ownerOf, today, type AppData, type ClassRoom, type QuestionRound, type RoundResult, type SpinMode } from '../store'
+import { elementsOf, ownerOf, today, uid, type AppData, type ClassRoom, type QuestionRound, type RoundResult, type SpinMode } from '../store'
 import { isTypingSpace, nowIso, prefersReducedMotion, randomInt, viewTransition } from '../util'
+import { BattleSetup } from './BattleSetup'
 import { CardMode } from './CardMode'
+import { Leaderboard } from './Leaderboard'
+import { TeamScoreboard } from './TeamScoreboard'
 import { Celebration } from './Celebration'
 import { QuestionPicker } from './QuestionPicker'
 import { RoundSummary } from './RoundSummary'
@@ -50,9 +54,12 @@ export function SpinScreen({ data, setData, updateClass, onManage, onManageQuest
   const [questionId, setQuestionId] = useState<string | null>(null)
   // Mystery-card mode shows the question in its own popup.
   const [cardQuestion, setCardQuestion] = useState<{ index: number; z: number } | null>(null)
-  const [celebrate, setCelebrate] = useState<{ kind: 'correct' | 'wrong'; name: string; left: number } | null>(null)
+  const [celebrate, setCelebrate] = useState<{ kind: 'correct' | 'wrong'; name: string; left: number; detail?: string; color?: string } | null>(null)
   const [summary, setSummary] = useState<{ round: QuestionRound; setName: string; remaining: number } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  const [battleUi, setBattleUi] = useState<'setup' | 'edit' | 'board' | null>(null)
+  /** Snapshot of a battle that just ended: fireworks for the winner, then the final podium. */
+  const [ended, setEnded] = useState<{ battle: Battle; stage: 'crown' | 'podium' } | null>(null)
   const toastTimer = useRef<number | undefined>(undefined)
   const mode = data.mode
   const [sound, setSound] = useState(() => {
@@ -96,14 +103,30 @@ export function SpinScreen({ data, setData, updateClass, onManage, onManageQuest
   const count = students.length
   const shareAll = data.shareAll
 
-  /** Indices of students who can be picked. */
-  const eligible = useMemo(
+  /** Indices of students who can be picked (before team turns). */
+  const baseEligible = useMemo(
     () =>
       students
         .map((s, i) => ({ s, i }))
         .filter(({ s }) => !(data.skipTested && s.tested) && !absent.has(s.id))
         .map(({ i }) => i),
     [students, data.skipTested, absent],
+  )
+
+  /* ---------- Team battle ---------- */
+  const battle: Battle | null = (cls && data.battles[cls.id]) || null
+  const turn = useMemo(() => turnTeam(battle, new Set(baseEligible.map((i) => students[i].id))), [battle, baseEligible, students])
+  /** With turns on, only the team whose turn it is can be picked. */
+  const eligible = useMemo(
+    () => (turn ? baseEligible.filter((i) => turn.memberIds.includes(students[i].id)) : baseEligible),
+    [turn, baseEligible, students],
+  )
+  const setBattle = useCallback(
+    (fn: (b: Battle) => Battle) => {
+      if (!cls) return
+      setData((d) => (d.battles[cls.id] ? { ...d, battles: { ...d.battles, [cls.id]: fn(d.battles[cls.id]) } } : d))
+    },
+    [cls, setData],
   )
 
   /** Every element owned by an eligible student — what the glow runs across. */
@@ -185,14 +208,14 @@ export function SpinScreen({ data, setData, updateClass, onManage, onManageQuest
   // Space bar: spin / stop early — works with a presentation clicker too.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' || mode !== 'table' || modalOpen || isTypingSpace(e)) return
+      if (e.code !== 'Space' || mode !== 'table' || modalOpen || battleUi || ended || isTypingSpace(e)) return
       e.preventDefault()
       if (phase === 'spinning') stopEarly()
       else spin()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [phase, mode, modalOpen, spin, stopEarly])
+  }, [phase, mode, modalOpen, battleUi, ended, spin, stopEarly])
 
   const pickedIndex = picked !== null ? ownerOf(picked, count, shareAll) : null
 
@@ -308,24 +331,47 @@ export function SpinScreen({ data, setData, updateClass, onManage, onManageQuest
     setData((d) => ({ ...d, activeQuestionSetId: id }))
   }
 
-  /** Correct / wrong: the question leaves the round, the student is marked, then the show. */
+  /**
+   * Correct / wrong: the question leaves the round, the student is marked, then the show.
+   * In a team battle the team scores too — and grading works without a question set
+   * (the teacher asked out loud).
+   */
   const grade = (studentIndex: number, correct: boolean) => {
     const st = students[studentIndex]
     const q = questionInfo?.question
-    if (!cls || !st || !q || !qset) return
-    const result: RoundResult = { studentId: st.id, studentName: st.name, questionId: q.id, questionText: q.text || '—', correct, at: nowIso() }
-    const base = round ?? { setId: qset.id, startedAt: nowIso(), used: [], results: [] }
-    const next: QuestionRound = { ...base, used: [...base.used.filter((u) => u !== q.id), q.id], results: [...base.results, result] }
-    setData((d) => ({
-      ...d,
-      rounds: { ...d.rounds, [cls.id]: next },
-      classes: d.classes.map((c) => (c.id === cls.id ? { ...c, students: c.students.map((s) => (s.id === st.id ? { ...s, tested: true, lastTestedAt: today() } : s)) } : c)),
-    }))
+    const team = teamOfStudent(battle, st?.id ?? '')
+    if (!cls || !st || (!q && !team)) return
+    const at = nowIso()
+    let next: QuestionRound | null = null
+    if (q && qset) {
+      const result: RoundResult = { studentId: st.id, studentName: st.name, questionId: q.id, questionText: q.text || '—', correct, at }
+      const base = round ?? { setId: qset.id, startedAt: at, used: [], results: [] }
+      next = { ...base, used: [...base.used.filter((u) => u !== q.id), q.id], results: [...base.results, result] }
+    }
+    const events: ScoreEvent[] = battle && team ? answerEvents(battle, team, st, correct, at) : []
+    const round2 = next
+    setData((d) => {
+      const b = d.battles[cls.id]
+      return {
+        ...d,
+        rounds: round2 ? { ...d.rounds, [cls.id]: round2 } : d.rounds,
+        battles: b && team ? { ...d.battles, [cls.id]: { ...b, events: [...b.events, ...events], turn: nextTurn(b, team.id) } } : d.battles,
+        classes: d.classes.map((c) => (c.id === cls.id ? { ...c, students: c.students.map((s) => (s.id === st.id ? { ...s, tested: true, lastTestedAt: today() } : s)) } : c)),
+      }
+    })
     setQuestionId(null)
     setModalOpen(false)
     setCardQuestion(null)
     if (mode === 'table') resetSpin()
-    setCelebrate({ kind: correct ? 'correct' : 'wrong', name: st.name, left: qset.questions.filter((x) => !next.used.includes(x.id)).length })
+    const pts = events.reduce((a, e) => a + e.points, 0)
+    const streak = battle && team && correct ? streakOf(battle, team.id) + 1 : 0
+    setCelebrate({
+      kind: correct ? 'correct' : 'wrong',
+      name: st.name,
+      left: round2 && qset ? qset.questions.filter((x) => !round2.used.includes(x.id)).length : -1,
+      detail: team && correct ? t('pointsFor', { n: pts, team: team.name }) + (streak >= 2 ? `  ·  ${t('streakNote', { n: streak })}` : '') : team ? team.name : undefined,
+      color: team?.color,
+    })
   }
 
   const afterCelebrate = () => {
@@ -351,6 +397,44 @@ export function SpinScreen({ data, setData, updateClass, onManage, onManageQuest
       ...c,
       students: c.students.map((s) => (s.id === id ? { ...s, tested: true, lastTestedAt: today() } : s)),
     }))
+    // Asked without grading: the turn still moves on to the next team.
+    const team = teamOfStudent(battle, id)
+    if (team) setBattle((b) => ({ ...b, turn: nextTurn(b, team.id) }))
+  }
+
+  const saveBattle = (b: Battle) => {
+    if (!cls) return
+    const isNew = !data.battles[cls.id]
+    setData((d) => ({ ...d, battles: { ...d.battles, [cls.id]: b } }))
+    setBattleUi(null)
+    resetSpin()
+    if (isNew) showToast(t('battleStarted', { n: b.teams.length }))
+  }
+
+  const addPoints = (teamId: string, points: number) =>
+    setBattle((b) => ({ ...b, events: [...b.events, { id: uid(), teamId, studentId: null, studentName: null, points, kind: 'manual', at: nowIso() }] }))
+
+  /** Takes back the last score event (and the answer it came with, for a streak bonus). */
+  const undoPoints = () =>
+    setBattle((b) => {
+      const ev = b.events.slice()
+      const last = ev.pop()
+      if (last?.kind === 'streak' && ev.length && ev[ev.length - 1].kind === 'correct' && ev[ev.length - 1].at === last.at) ev.pop()
+      return { ...b, events: ev }
+    })
+
+  const endBattle = () => {
+    if (!cls || !battle) return
+    if (!window.confirm(t('confirmEndBattle'))) return
+    const record = toRecord(battle, nowIso())
+    setData((d) => {
+      const battles = { ...d.battles }
+      delete battles[cls.id]
+      return { ...d, battles, battleHistory: { ...d.battleHistory, [cls.id]: [record, ...(d.battleHistory[cls.id] ?? [])].slice(0, 20) } }
+    })
+    setBattleUi(null)
+    resetSpin()
+    setEnded({ battle, stage: 'crown' })
   }
 
   const markTested = () => {
@@ -389,6 +473,8 @@ export function SpinScreen({ data, setData, updateClass, onManage, onManageQuest
     month: '2-digit',
   }).format(now)
   const busy = phase === 'spinning' || cardBusy
+  const winners = ended ? ranking(ended.battle).filter((r) => r.rank === 1) : []
+  const champion = winners[0] ?? null
 
   const picker = (
     <QuestionPicker
@@ -474,6 +560,17 @@ export function SpinScreen({ data, setData, updateClass, onManage, onManageQuest
               </button>
             ))}
           </div>
+          {cls && (
+            <button
+              type="button"
+              className={`btn btn--small battle-btn${battle ? ' battle-btn--on' : ''}`}
+              disabled={busy}
+              onClick={() => setBattleUi(battle ? 'board' : 'setup')}
+              aria-haspopup="dialog"
+            >
+              <span aria-hidden="true">{battle ? '🏆' : '⚔'}</span> {t('battleBtn')}
+            </button>
+          )}
           <button
             type="button"
             className="icon-btn"
@@ -500,6 +597,18 @@ export function SpinScreen({ data, setData, updateClass, onManage, onManageQuest
         </div>
       </header>
 
+      {battle && cls && students.length > 0 && (
+        <TeamScoreboard
+          battle={battle}
+          turnTeamId={turn?.id ?? null}
+          disabled={busy}
+          onPoints={addPoints}
+          onGiveTurn={(id) => setBattle((b) => ({ ...b, turn: Math.max(0, b.teams.findIndex((x) => x.id === id)) }))}
+          onUndo={undoPoints}
+          onOpenBoard={() => setBattleUi('board')}
+        />
+      )}
+
       <main className={`spin-main spin-main--${mode}`}>
         {cls && mode === 'card' && students.length > 0 ? (
           <CardMode
@@ -521,7 +630,9 @@ export function SpinScreen({ data, setData, updateClass, onManage, onManageQuest
             picker={picker}
             hasQuestions={!!qset && remainingQs.length > 0}
             onShowQuestion={openCardQuestion}
-            paused={cardQuestion !== null}
+            paused={cardQuestion !== null || battleUi !== null || ended !== null}
+            teamOf={battle ? (id) => teamOfStudent(battle, id) : undefined}
+            onQuickGrade={battle ? grade : undefined}
           />
         ) : (
           <>
@@ -587,6 +698,11 @@ export function SpinScreen({ data, setData, updateClass, onManage, onManageQuest
                             n: eligible.length,
                             total: students.length,
                           })}
+                      {turn && phase !== 'spinning' && (
+                        <span className="turn-note" style={{ '--team': turn.color } as CSSProperties}>
+                          ▶ {t('turnOf', { team: turn.name })}
+                        </span>
+                      )}
                     </span>
                   )}
                 </div>
@@ -633,6 +749,8 @@ export function SpinScreen({ data, setData, updateClass, onManage, onManageQuest
           onSpinAgain={spin}
           onAbsent={markAbsent}
           onClose={closeModal}
+          team={teamOfStudent(battle, pickedStudent.id)}
+          onQuickGrade={teamOfStudent(battle, pickedStudent.id) ? (ok) => grade(pickedIndex, ok) : undefined}
         />
       )}
 
@@ -651,7 +769,47 @@ export function SpinScreen({ data, setData, updateClass, onManage, onManageQuest
         />
       )}
 
-      {celebrate && <Celebration kind={celebrate.kind} studentName={celebrate.name} sound={sound} onDone={afterCelebrate} />}
+      {celebrate && (
+        <Celebration kind={celebrate.kind} studentName={celebrate.name} detail={celebrate.detail} color={celebrate.color} sound={sound} onDone={afterCelebrate} />
+      )}
+
+      {(battleUi === 'setup' || battleUi === 'edit') && cls && (
+        <BattleSetup
+          className={cls.name}
+          students={students}
+          battle={battleUi === 'edit' ? battle : null}
+          onSave={saveBattle}
+          onClose={() => setBattleUi(null)}
+        />
+      )}
+
+      {battleUi === 'board' && cls && battle && (
+        <Leaderboard
+          battle={battle}
+          className={cls.name}
+          final={false}
+          history={data.battleHistory[cls.id] ?? []}
+          onEdit={() => setBattleUi('edit')}
+          onEnd={endBattle}
+          onClose={() => setBattleUi(null)}
+        />
+      )}
+
+      {ended?.stage === 'crown' && champion && (
+        <Celebration
+          kind="correct"
+          title={winners.length > 1 ? `🤝 ${t('draw')}` : `🏆 ${t('champions')}`}
+          studentName={winners.map((w) => w.team.name).join(' & ')}
+          detail={t('pts', { n: champion.score })}
+          color={champion.team.color}
+          sound={sound}
+          onDone={() => setEnded((e) => (e ? { ...e, stage: 'podium' } : e))}
+        />
+      )}
+
+      {ended?.stage === 'podium' && cls && (
+        <Leaderboard battle={ended.battle} className={cls.name} final history={[]} onClose={() => setEnded(null)} />
+      )}
 
       {summary && cls && (
         <RoundSummary

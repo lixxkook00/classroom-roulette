@@ -8,6 +8,12 @@ import { prefersReducedMotion } from '../util'
 interface Props {
   kind: 'correct' | 'wrong'
   studentName: string
+  /** Overrides the big headline (e.g. "Champions!"). */
+  title?: string
+  /** A line under the name, e.g. "+10 for Team Sodium". */
+  detail?: string
+  /** Team colour for the detail line. */
+  color?: string
   sound: boolean
   onDone: () => void
 }
@@ -36,7 +42,7 @@ interface Rocket {
 }
 
 /** Full-screen fireworks (correct) or a chemistry "fizzle" of smoke and bubbles (wrong). Click to skip. */
-export function Celebration({ kind, studentName, sound, onDone }: Props) {
+export function Celebration({ kind, studentName, title, detail, color, sound, onDone }: Props) {
   const { t } = useI18n()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const doneRef = useRef(onDone)
@@ -190,8 +196,13 @@ export function Celebration({ kind, studentName, sound, onDone }: Props) {
             <path d="M8 15c1.5-1 2.5 1 4 0s2.5 1 4 0" />
           </svg>
         )}
-        <span className="celebrate__title">{kind === 'correct' ? t('celebrateCorrect') : t('celebrateWrong')}</span>
+        <span className="celebrate__title">{title ?? (kind === 'correct' ? t('celebrateCorrect') : t('celebrateWrong'))}</span>
         <span className="celebrate__name">{studentName}</span>
+        {detail && (
+          <span className="celebrate__points" style={color ? { color } : undefined}>
+            {detail}
+          </span>
+        )}
       </div>
     </div>
   )

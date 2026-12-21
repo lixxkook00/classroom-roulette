@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import type { Team } from '../battle'
 import { ELEMENTS, type Element } from '../data/elements'
 import { useI18n } from '../i18n'
 import { playLock, playTick, playWin } from '../sound'
@@ -38,6 +39,10 @@ interface Props {
   onShowQuestion: (studentIndex: number, z: number) => void
   /** True while a question popup is open: Space must not re-roll the card. */
   paused: boolean
+  /** Team battle: the team of a student. */
+  teamOf?: (studentId: string) => Team | null
+  /** Team battle without a question set: grade an answer given out loud. */
+  onQuickGrade?: (studentIndex: number, correct: boolean) => void
 }
 
 type Phase = 'idle' | 'rolling' | 'done'
@@ -88,6 +93,8 @@ export function CardMode({
   hasQuestions,
   onShowQuestion,
   paused,
+  teamOf,
+  onQuickGrade,
 }: Props) {
   const { t, elName, elFact, catLabel, groupShort } = useI18n()
   const count = students.length
@@ -218,6 +225,7 @@ export function CardMode({
   const rolling = phase === 'rolling'
   const done = phase === 'done' && final !== null
   const winner = done ? students[final.index] : null
+  const studentTeam = locked >= 4 && student && teamOf ? teamOf(student.id) : null
   const winnerElement = done ? ELEMENTS[final.z - 1] : null
   const tileLocked = locked >= 3
 
@@ -273,6 +281,12 @@ export function CardMode({
                   {student ? student.name : '? ? ?'}
                 </span>
               </span>
+              {studentTeam && (
+                <span className="team-tag" style={{ '--team': studentTeam.color } as CSSProperties}>
+                  <span className="team-badge team-badge--sm">{studentTeam.symbol}</span>
+                  {studentTeam.name}
+                </span>
+              )}
             </div>
 
             {done && winner && winnerElement ? (
@@ -291,9 +305,19 @@ export function CardMode({
                     <span className="mcard__marked">✓ {t('markedTested')}</span>
                   ) : (
                     <>
+                      {onQuickGrade && !hasQuestions && final && (
+                        <>
+                          <button type="button" className="btn btn--solid btn--small btn--right" onClick={() => onQuickGrade(final.index, true)}>
+                            ✓ {t('answerRight')}
+                          </button>
+                          <button type="button" className="btn btn--small btn--wrong" onClick={() => onQuickGrade(final.index, false)}>
+                            ✗ {t('answerWrong')}
+                          </button>
+                        </>
+                      )}
                       <button
                         type="button"
-                        className={`btn btn--small${hasQuestions ? '' : ' btn--solid'}`}
+                        className={`btn btn--small${hasQuestions || onQuickGrade ? '' : ' btn--solid'}`}
                         onClick={() => {
                           onMarkTested(winner.id)
                         }}

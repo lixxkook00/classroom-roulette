@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ELEMENTS, MAX_STUDENTS, type Element } from './data/elements'
+import { cleanBattles, cleanHistory, type Battle, type BattleRecord } from './battle'
 
 export interface Student {
   id: string
@@ -62,6 +63,10 @@ export interface AppData {
   activeQuestionSetId: string | null
   /** The running question round of each class (key = class id). */
   rounds: Record<string, QuestionRound>
+  /** The running team battle of each class (key = class id). */
+  battles: Record<string, Battle>
+  /** Finished battles of each class, newest first. */
+  battleHistory: Record<string, BattleRecord[]>
 }
 
 export interface RoundResult {
@@ -145,7 +150,7 @@ function demoData(): AppData {
     'Dương Hải Phong', 'Trần Bảo Ngọc', 'Lý Gia Hân', 'Phan Đức Huy', 'Võ Minh Thư',
   ]
   const demo: ClassRoom = { id: uid(), name: 'Lớp mẫu (Demo)', students: names.map(newStudent) }
-  return { version: 1, classes: [demo], activeClassId: demo.id, skipTested: true, shareAll: true, mode: 'table', elementSets: [], questionSets: [], activeQuestionSetId: null, rounds: {} }
+  return { version: 1, classes: [demo], activeClassId: demo.id, skipTested: true, shareAll: true, mode: 'table', elementSets: [], questionSets: [], activeQuestionSetId: null, rounds: {}, battles: {}, battleHistory: {} }
 }
 
 function isAppData(x: unknown): x is AppData {
@@ -192,6 +197,8 @@ export function sanitize(x: AppData): AppData {
         ? x.activeQuestionSetId
         : null,
     rounds: cleanRounds(x.rounds, classes.map((c) => c.id)),
+    battles: cleanBattles(x.battles, classes),
+    battleHistory: cleanHistory(x.battleHistory, classes.map((c) => c.id)),
   }
 }
 

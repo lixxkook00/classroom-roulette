@@ -9,15 +9,15 @@ import { useLandscape } from './rotate'
 import { supportsViewTransitions, viewTransition } from './util'
 
 /** Tabs, in the order they appear (also decides which way the board slides). */
-const VIEWS = ['spin', 'table', 'guess', 'lab', 'classes'] as const
+const VIEWS = ['spin', 'table', 'guess', 'lab', 'chem', 'classes'] as const
 type View = (typeof VIEWS)[number]
 
 /** What students see on a device that hasn't been unlocked with the teacher password. */
-const STUDENT_VIEWS: View[] = ['table', 'guess', 'lab']
+const STUDENT_VIEWS: View[] = ['table', 'guess', 'lab', 'chem']
 
 // Hash routes: refreshes keep the page and static hosting (Vercel) needs no rewrites.
 // e.g. #/table, #/guess?set=1,9,17&name=Halogen, #/guess?mine=<set id>
-const HASH: Record<View, string> = { spin: '#/', table: '#/table', guess: '#/guess', lab: '#/lab', classes: '#/classes' }
+const HASH: Record<View, string> = { spin: '#/', table: '#/table', guess: '#/guess', lab: '#/lab', chem: '#/chem', classes: '#/classes' }
 
 interface Route {
   view: View
@@ -81,6 +81,14 @@ const ICONS: Record<View | 'lock' | 'key' | 'rotate', ReactNode> = {
       <path d="M7.5 15h9" />
     </>
   ),
+  chem: (
+    <>
+      <circle cx="12" cy="12" r="1.6" />
+      <ellipse cx="12" cy="12" rx="10" ry="4" />
+      <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)" />
+      <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)" />
+    </>
+  ),
   classes: (
     <>
       <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -108,7 +116,7 @@ const ICONS: Record<View | 'lock' | 'key' | 'rotate', ReactNode> = {
   ),
 }
 
-const TAB_LABEL = { spin: 'tabSpin', table: 'tabTable', guess: 'tabGuess', lab: 'tabLab', classes: 'tabClasses' } as const
+const TAB_LABEL = { spin: 'tabSpin', table: 'tabTable', guess: 'tabGuess', lab: 'tabLab', chem: 'tabChem', classes: 'tabClasses' } as const
 
 function TabIcon({ name }: { name: keyof typeof ICONS }) {
   return (
@@ -178,6 +186,7 @@ function Tabs({ view, teacher, onTeacher, onLock }: { view: View; teacher: boole
 const SpinScreen = lazy(() => import('./components/SpinScreen').then((m) => ({ default: m.SpinScreen })))
 const ClassesScreen = lazy(() => import('./components/ClassesScreen').then((m) => ({ default: m.ClassesScreen })))
 // The organic lab brings WebGL (three.js) with it, so it only loads when that tab is opened.
+const ChemHub = lazy(() => import('./chem/ChemHub').then((m) => ({ default: m.ChemHub })))
 const OrganicLab = lazy(() => import('./components/organic/OrganicLab').then((m) => ({ default: m.OrganicLab })))
 
 const SITE_NAME = { vi: 'Lớp KHTN thầy Lê Quang Quí', en: 'Mr. Lê Quang Quí’s Natural Science Class' }
@@ -186,7 +195,7 @@ const SITE_NAME = { vi: 'Lớp KHTN thầy Lê Quang Quí', en: 'Mr. Lê Quang Q
 function useDocumentTitle(view: View) {
   const { t, lang } = useI18n()
   useEffect(() => {
-    const page = { spin: t('appTitle'), table: t('exploreTitle'), guess: t('guessTitle'), lab: t('labTitle'), classes: t('myClasses') }[view]
+    const page = { spin: t('appTitle'), table: t('exploreTitle'), guess: t('guessTitle'), lab: t('labTitle'), chem: t('chemTitle'), classes: t('myClasses') }[view]
     document.title = `${page} · ${SITE_NAME[lang]}`
   }, [view, lang, t])
 }
@@ -296,6 +305,8 @@ function Screens() {
           />
         ) : view === 'table' ? (
           <ExploreScreen canShare={teacher} />
+        ) : view === 'chem' ? (
+          <ChemHub tool={params.get('tool')} canShare={teacher} key={params.get('tool') ?? ''} />
         ) : view === 'lab' ? (
           <OrganicLab lessonId={params.get('bai')} canShare={teacher} key={params.get('bai') ?? ''} onUseInRoulette={teacher ? addLabQuestions : undefined} />
         ) : view === 'guess' ? (

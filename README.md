@@ -45,10 +45,20 @@ fun fact about their element.
   swaps the question without using it up. **Kết thúc vòng** (or answering the last question)
   shows the results — right/wrong counts, who answered what — with a CSV download. Rounds are
   saved, so a refresh doesn't lose them.
+- **Team battle** (*Đấu đội*, top bar of *Trả lời câu hỏi*): split the class into 2–6 teams (random and balanced,
+  click a name to move it, rename the teams; each team gets an element badge and colour — Natri, Clo, Oxi…). A
+  scoreboard strip shows every team's score with a 👑 for the leader, a 🔥 streak counter and a floating "+10" when
+  points land. Rules: *teams take turns* (the spin only lands on the team whose turn it is, skipping teams with nobody
+  left), points per right answer (+5/+10/+20) and a streak bonus (+5 from the 3rd right answer in a row). Grading a
+  question scores for the student's team; with no question set, the winner card gets *Trả lời đúng / sai* buttons for
+  questions asked out loud. Click a team for ±1/±5 points, giving them the turn or undoing the last points.
+  **🏆 Bảng xếp hạng** shows an animated podium, top students (MVP) and the latest points; **Kết thúc trận** crowns
+  the winner with fireworks and keeps the result under *Các trận trước*. Battles are saved per class (they can run
+  across several lessons) and included in the backup file. Logic: `src/battle.ts`.
 - **Element sets** (*Lớp học → Bộ nguyên tố*): click elements on the table (or a whole group from
   the colour key, or "1–20") to build your own lists for *Đoán nguyên tố*.
-- **Tabs**: *Trả lời câu hỏi* · *Bảng tuần hoàn* · *Đoán nguyên tố* · *Lab hữu cơ* · *Lớp học*. Each tab has its own
-  link (`/#/table`, `/#/guess`, `/#/lab`, `/#/classes`), so students can be sent straight to one.
+- **Tabs**: *Trả lời câu hỏi* · *Bảng tuần hoàn* · *Đoán nguyên tố* · *Lab hữu cơ* · *Hoá học* · *Lớp học*. Each tab has its own
+  link (`/#/table`, `/#/guess`, `/#/lab`, `/#/chem`, `/#/classes`), so students can be sent straight to one.
 - **Lab hữu cơ** (organic chemistry lab, students can open it too): pick the lesson at the top
   (*Bài 26 · Ethylic alcohol*, *Bài 27 · Acetic acid*); the link remembers it (`/#/lab?bai=27`) and the teacher's
   **Chia sẻ** button shows a QR code for it. Each lesson gets the parts its data has:
@@ -83,6 +93,33 @@ Lessons are plain data in `src/data/organic/` — no component code needed:
 The lab tab loads three.js on demand (its own chunk), so the other tabs stay light. Experiments are described, not drawn: a `tube` scene takes a liquid (colour before/after), an optional solid
 (`pellet`, `ribbon`, `powder`, `chunk`), drops from a dropper, indicator paper, heating, bubbles and a splint test;
 `burn` and `ferment` cover burning and fermentation.
+- **Góc Hoá học** (*Hoá học* tab, `/#/chem`, students can open it too; the teacher's **Chia sẻ** button shows a QR
+  code for the menu or for one activity, e.g. `/#/chem?tool=balance`). Seven activities, each loaded on demand:
+  1. *Cân bằng phương trình*: ▲ ▼ coefficients in front of each substance, a live atom-count table that turns green
+     when both sides match, hints, three levels (73 equations: every equation in the app plus KHTN 8–9 extras).
+     Balanced but not the smallest numbers is caught ("divide by 2").
+  2. *Ghép ion*: a cation and an anion (Na⁺, NH₄⁺, Fe³⁺… / Cl⁻, SO₄²⁻, PO₄³⁻…); choose how many of each until the
+     charge is 0, then pick the name from look-alikes (sulfate / sulfite / sulfide, iron(II) / iron(III)); shows
+     whether it dissolves, from the solubility table.
+  3. *Lắp ráp phân tử*: place C, H, O on a grid, tap a bond for single → double → triple; every valence must be used.
+     The build is compared with the real structure, so CH₃–O–CH₃ for C₂H₆O is called out as an isomer. Right answers
+     turn into the lab's 3-D model.
+  4. *Dãy hoạt động kim loại*: Mg, Al, Zn, Fe, Cu, Ag × HCl, H₂SO₄, CuSO₄, AgNO₃, FeSO₄, ZnCl₂. The class predicts,
+     then the 3-D tube plays it (bubbles + splint pop for acids, colour changes for salts); the balanced equation,
+     what you see and why all come from the series K Na Ca Mg Al Zn Fe Pb (H) Cu Ag Au. A results grid fills in.
+  5. *Acid – base & pH*: HCl, vinegar, NaOH, salt water or pure water; litmus, phenolphthalein or universal
+     indicator; add drops / 1 mL / 5 mL of NaOH or HCl. pH comes from the real charge balance (acetic acid with
+     Ka = 1.8·10⁻⁵), with a pH meter, a titration curve and a "neutralise it" challenge.
+  6. *Tính theo phương trình*: a new problem every time (metal + acid → H₂ volume or salt mass, burning, CaCO₃,
+     ethanol, Zn + CuSO₄, neutralisation volumes) with the 3-step solution revealed one step at a time. Gas
+     volumes use 24.79 L/mol (25 °C, 1 bar); masses use the textbook's rounded atomic masses.
+  7. *Xu hướng bảng tuần hoàn*: the table coloured by atomic radius (with sized balls), electronegativity or first
+     ionisation energy for periods 1–5, with the direction across a period / down a group and why.
+
+  The logic is in `src/chem/` (`formula.ts` parses formulas, balances equations and builds ionic formulas;
+  `data.ts` holds the equations, ions, solubility, metals and trend values; `ph.ts` the pH maths; `stoich.ts` the
+  problem generator). `npx tsx scripts/check-practice.ts` checks all of it: every equation balanced, pH against
+  textbook values, and 6,000 generated calculation problems recomputed independently.
 - **Smart periodic table** (*Bảng tuần hoàn thông minh*, for students): click any element for
   its name with IPA (phiên âm) and an English pronunciation button — UK or US accent, normal or
   slow (browser voices), a 3-D stage (WebGL, loaded on demand) with two views — *Nguyên tử*: a nucleus of
@@ -195,6 +232,7 @@ src/
   media.ts                  IndexedDB storage for question audio/video, YouTube link parsing
   i18n.tsx                  VI/EN strings, language toggle
   store.ts                  classes & students, saved to localStorage
+  battle.ts                 team battle: scores, streaks, turns, ranking
   smartImport.ts            turns pasted sheets / lists / CSV into clean names
   sound.ts                  tiny Web Audio tick / lock / win sounds
   util.ts                   random helpers, Space-key handling
@@ -217,6 +255,9 @@ src/
     Celebration.tsx         fireworks (correct) / fizzle (wrong) overlay
     RoundSummary.tsx        end-of-round results + CSV
     CardMode.tsx            mystery card: slot-machine reveal, clue by clue
+    BattleSetup.tsx         team battle: split the class, names, rules
+    TeamScoreboard.tsx      live team scores under the title
+    Leaderboard.tsx         podium, top students, past battles
     ClassesScreen.tsx       class & student manager
     ImportDialog.tsx        paste / drop a class list with live preview
     controls.tsx            chalk dropdown and switch

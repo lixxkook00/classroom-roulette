@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import type { Team } from '../battle'
 import type { Element } from '../data/elements'
 import { useI18n } from '../i18n'
 import { viewTransition } from '../util'
@@ -25,6 +26,10 @@ interface Props {
   onSpinAgain: () => void
   onAbsent: () => void
   onClose: () => void
+  /** The student's team in a running team battle. */
+  team?: Team | null
+  /** Team battle without a question set: grade an answer given out loud. */
+  onQuickGrade?: (correct: boolean) => void
 }
 
 export function WinnerModal({
@@ -44,6 +49,8 @@ export function WinnerModal({
   onSpinAgain,
   onAbsent,
   onClose,
+  team,
+  onQuickGrade,
 }: Props) {
   const { t, elName, elFact, catLabel, groupLabel } = useI18n()
   const primaryRef = useRef<HTMLButtonElement>(null)
@@ -141,7 +148,15 @@ export function WinnerModal({
             </div>
 
             <div className="winner__body">
-              <span className="winner__meta">{t('studentNo', { n: order, cls: className })}</span>
+              <span className="winner__meta">
+                {t('studentNo', { n: order, cls: className })}
+                {team && (
+                  <span className="team-tag" style={{ '--team': team.color } as CSSProperties}>
+                    <span className="team-badge team-badge--sm">{team.symbol}</span>
+                    {team.name}
+                  </span>
+                )}
+              </span>
               <h2 id="winner-name" className="winner__name">
                 {studentName}
               </h2>
@@ -175,13 +190,22 @@ export function WinnerModal({
                   <button ref={primaryRef} type="button" className="btn btn--solid btn--question" onClick={openQuestion}>
                     {t('showQuestion')} →
                   </button>
+                ) : onQuickGrade ? (
+                  <>
+                    <button ref={primaryRef} type="button" className="btn btn--solid btn--right" onClick={() => onQuickGrade(true)}>
+                      ✓ {t('answerRight')}
+                    </button>
+                    <button type="button" className="btn btn--wrong" onClick={() => onQuickGrade(false)}>
+                      ✗ {t('answerWrong')}
+                    </button>
+                  </>
                 ) : (
                   <button ref={primaryRef} type="button" className="btn btn--solid" onClick={onMarkTested}>
                     {t('markTested')}
                   </button>
                 )}
-                {hasQuestions && (
-                  <button type="button" className="btn" onClick={onMarkTested}>
+                {(hasQuestions || onQuickGrade) && (
+                  <button type="button" className={onQuickGrade && !hasQuestions ? 'btn btn--link' : 'btn'} onClick={onMarkTested}>
                     {t('markTested')}
                   </button>
                 )}
