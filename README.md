@@ -119,6 +119,35 @@ The lab tab loads three.js on demand (its own chunk), so the other tabs stay lig
   `data.ts` holds the equations, ions, solubility, metals and trend values; `ph.ts` the pH maths; `stoich.ts` the
   problem generator). `npx tsx scripts/check-practice.ts` checks all of it: every equation balanced, pH against
   textbook values, and 6,000 generated calculation problems recomputed independently.
+- **Góc Vật lí** (*Vật lí* tab, for students and the projector): the physics strand of KHTN 6–9, as hands-on
+  simulations. Each opens from the menu or a link (`/#/physics?tool=lens`), and the teacher can show a QR for any one.
+  1. *Thấu kính & ảnh* (lớp 9): drag the object in front of a converging or diverging lens, change f and h; the three
+     key rays are drawn and the image appears, with real/virtual, upright/inverted, bigger/smaller and d′, h′ from
+     1/f = 1/d + 1/d′. One-tap positions: beyond 2f, at 2f, between f and 2f, at F, inside f (with camera / projector /
+     magnifier uses).
+  2. *Khúc xạ & lăng kính* (lớp 9): drag a laser across air / water / glass / diamond; shows i, r, sin i / sin r,
+     bending toward or away from the normal, the critical angle and total internal reflection. Prism mode splits white
+     light into 7 colours with real crown-glass indices (the gap between colours is drawn wider, and says so).
+  3. *Sóng âm* (lớp 7): plays a real tone (40–2000 Hz, quiet by default) and draws its wave; higher frequency → higher
+     pitch, bigger amplitude → louder; period, a guitar timbre, and the hearing range (infrasound / ultrasound, elephant,
+     dog, bat).
+  4. *Mạch điện* (lớp 8–9): series, parallel or mixed; battery 1.5–12 V, switch K, ammeter, a voltmeter on whichever
+     part you tap; bulbs glow by their power and burn out above twice their rating; add or remove bulbs and resistors.
+     Every reading comes from Ohm's law, with a table of R, U, I, P for each part.
+  5. *Năng lượng* (lớp 8–9): a ball rolls in a half-pipe; bars show potential, kinetic and (with friction) heat
+     energy, and the total stays constant.
+  6. *Nổi hay chìm?* (lớp 8): pick a 10 cm cube (cork … gold) and a liquid (oil, water, salt water, mercury); the
+     class guesses, then it drops; P and F_A arrows, how much is under water, and surprises like iron floating on mercury.
+  7. *Cân bằng đòn bẩy* (lớp 8): place weights on a seesaw to balance it (moment = F·d), two levels plus free play.
+  8. *Mặt Trời & Mặt Trăng* (lớp 6–7): day and night as the Earth turns (sun rises in the East), and the Moon's phases
+     through a lunar month with the lunar day (Rằm, Trung thu).
+  9. *Luyện giải bài tập*: a new numeric problem every time (speed, echo, density, pressure, Archimedes, levers, work,
+     power, energy, Ohm, series / parallel, kWh bills, transformers, refraction), filtered by grade, with the steps
+     revealed one at a time and answers accepted within rounding.
+
+  The maths is in `src/physics/math.ts` (g = 10 N/kg, P = 10·m, d = 10·D as in the textbook) and
+  `src/physics/problems.ts`; `npx tsx scripts/check-physics.ts` checks the lens, refraction, circuit, floating,
+  lever, Moon-phase and energy maths against hand-worked values and recomputes 8,000 generated problems.
 - **Trend modes on the periodic table** (*Xem theo: Nhóm nguyên tố · Bán kính · Độ âm điện · Năng lượng ion hoá*, at the
   top of *Bảng tuần hoàn*): the same table recoloured by atomic radius (with balls sized by the radius),
   electronegativity or first ionisation energy, with each value on its tile. Switching flips every tile over in order
@@ -269,6 +298,8 @@ src/
     ClassesScreen.tsx       class & student manager
     ImportDialog.tsx        paste / drop a class list with live preview
     controls.tsx            chalk dropdown and switch
+  chem/                     Hoá học tab: games, labs, formula parser, pH and problem maths
+  physics/                  Vật lí tab: lens, refraction, sound, circuits, energy, floating, lever, Sun & Moon, trainer
   index.css                 chalkboard theme
 ```
 
@@ -280,3 +311,12 @@ npx tsx scripts/check-chem.ts
 
 Checks that every electron configuration and shell list adds up to Z electrons, that every
 equation is balanced, that all 118 elements have IPA, and that typed guesses ("Fe", "sắt", "sat", "iron", "26") resolve correctly.
+
+## Checking the physics maths
+
+```bash
+npx tsx scripts/check-physics.ts
+```
+
+Checks thin-lens images, refraction and critical angles, series / parallel / mixed circuits (power in = power out),
+floating fractions, lever balance, Moon phases, energy conservation, and recomputes 8,000 generated problems.

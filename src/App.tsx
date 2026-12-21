@@ -9,15 +9,15 @@ import { useLandscape } from './rotate'
 import { supportsViewTransitions, viewTransition } from './util'
 
 /** Tabs, in the order they appear (also decides which way the board slides). */
-const VIEWS = ['spin', 'table', 'guess', 'lab', 'chem', 'classes'] as const
+const VIEWS = ['spin', 'table', 'guess', 'lab', 'chem', 'physics', 'classes'] as const
 type View = (typeof VIEWS)[number]
 
 /** What students see on a device that hasn't been unlocked with the teacher password. */
-const STUDENT_VIEWS: View[] = ['table', 'guess', 'lab', 'chem']
+const STUDENT_VIEWS: View[] = ['table', 'guess', 'lab', 'chem', 'physics']
 
 // Hash routes: refreshes keep the page and static hosting (Vercel) needs no rewrites.
 // e.g. #/table, #/guess?set=1,9,17&name=Halogen, #/guess?mine=<set id>
-const HASH: Record<View, string> = { spin: '#/', table: '#/table', guess: '#/guess', lab: '#/lab', chem: '#/chem', classes: '#/classes' }
+const HASH: Record<View, string> = { spin: '#/', table: '#/table', guess: '#/guess', lab: '#/lab', chem: '#/chem', physics: '#/physics', classes: '#/classes' }
 
 interface Route {
   view: View
@@ -89,6 +89,12 @@ const ICONS: Record<View | 'lock' | 'key' | 'rotate', ReactNode> = {
       <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)" />
     </>
   ),
+  physics: (
+    <>
+      <path d="M12 3c2.5 3 2.5 15 0 18c-2.5-3-2.5-15 0-18z" />
+      <path d="M2 9h10l10 6M2 15h10l10-6" />
+    </>
+  ),
   classes: (
     <>
       <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -116,7 +122,7 @@ const ICONS: Record<View | 'lock' | 'key' | 'rotate', ReactNode> = {
   ),
 }
 
-const TAB_LABEL = { spin: 'tabSpin', table: 'tabTable', guess: 'tabGuess', lab: 'tabLab', chem: 'tabChem', classes: 'tabClasses' } as const
+const TAB_LABEL = { spin: 'tabSpin', table: 'tabTable', guess: 'tabGuess', lab: 'tabLab', chem: 'tabChem', physics: 'tabPhysics', classes: 'tabClasses' } as const
 
 function TabIcon({ name }: { name: keyof typeof ICONS }) {
   return (
@@ -186,6 +192,7 @@ function Tabs({ view, teacher, onTeacher, onLock }: { view: View; teacher: boole
 const SpinScreen = lazy(() => import('./components/SpinScreen').then((m) => ({ default: m.SpinScreen })))
 const ClassesScreen = lazy(() => import('./components/ClassesScreen').then((m) => ({ default: m.ClassesScreen })))
 // The organic lab brings WebGL (three.js) with it, so it only loads when that tab is opened.
+const PhysicsHub = lazy(() => import('./physics/PhysicsHub').then((m) => ({ default: m.PhysicsHub })))
 const ChemHub = lazy(() => import('./chem/ChemHub').then((m) => ({ default: m.ChemHub })))
 const OrganicLab = lazy(() => import('./components/organic/OrganicLab').then((m) => ({ default: m.OrganicLab })))
 
@@ -195,7 +202,7 @@ const SITE_NAME = { vi: 'Lớp KHTN thầy Lê Quang Quí', en: 'Mr. Lê Quang Q
 function useDocumentTitle(view: View) {
   const { t, lang } = useI18n()
   useEffect(() => {
-    const page = { spin: t('appTitle'), table: t('exploreTitle'), guess: t('guessTitle'), lab: t('labTitle'), chem: t('chemTitle'), classes: t('myClasses') }[view]
+    const page = { spin: t('appTitle'), table: t('exploreTitle'), guess: t('guessTitle'), lab: t('labTitle'), chem: t('chemTitle'), physics: t('physicsTitle'), classes: t('myClasses') }[view]
     document.title = `${page} · ${SITE_NAME[lang]}`
   }, [view, lang, t])
 }
@@ -238,7 +245,11 @@ function Screens() {
     const onHash = () => {
       const next = readRoute()
       const cur = viewRef.current
-      if (next.view === cur) return setRoute(next)
+      if (next.view === cur) {
+        // Opening or leaving an activity inside the Hoá học / Vật lí tabs slides like a tab change.
+        if (cur === 'chem' || cur === 'physics') return viewTransition(next.params.has('tool') ? 'forward' : 'back', () => setRoute(next))
+        return setRoute(next)
+      }
       viewRef.current = next.view
       viewTransition(VIEWS.indexOf(next.view) > VIEWS.indexOf(cur) ? 'forward' : 'back', () => setRoute(next))
     }
@@ -305,6 +316,8 @@ function Screens() {
           />
         ) : view === 'table' ? (
           <ExploreScreen canShare={teacher} initialMode={params.get('trend')} key={params.get('trend') ?? ''} />
+        ) : view === 'physics' ? (
+          <PhysicsHub tool={params.get('tool')} canShare={teacher} key={params.get('tool') ?? ''} />
         ) : view === 'chem' ? (
           <ChemHub tool={params.get('tool')} canShare={teacher} key={params.get('tool') ?? ''} />
         ) : view === 'lab' ? (

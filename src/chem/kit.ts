@@ -22,9 +22,6 @@ export function useScore() {
   return { ...s, right, wrong }
 }
 
-/** A formula with subscripts: "Al2(SO4)3" → Al₂(SO₄)₃ (no coefficient handling). */
-/** Level picker shared by the games. */
-/** Big verdict banner shown after Check. */
 export function shuffle<T>(a: T[]): T[] {
   const b = a.slice()
   for (let i = b.length - 1; i > 0; i--) {

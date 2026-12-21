@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { QrIcon } from '../components/chemText'
-import { studentUrl, viewTransition } from '../util'
+import { studentUrl } from '../util'
 import { ChemIcon } from './icons'
 import { useL, type Txt } from './kit'
 
@@ -45,7 +45,8 @@ const isTool = (x: string | null): x is Tool => !!x && (TOOLS as readonly string
 
 export function ChemHub({ tool: fromLink, canShare }: { tool: string | null; canShare: boolean }) {
   const L = useL()
-  const [tool, setToolState] = useState<Tool | null>(isTool(fromLink) && fromLink !== 'trends' ? fromLink : null)
+  // The open activity lives in the link, so the tab, the back button and shared links all agree.
+  const tool: Tool | null = isTool(fromLink) && fromLink !== 'trends' ? fromLink : null
   const [qr, setQr] = useState(false)
   // Old links to the trends page open the periodic table in trend mode.
   useEffect(() => {
@@ -58,8 +59,7 @@ export function ChemHub({ tool: fromLink, canShare }: { tool: string | null; can
       window.location.hash = '#/table?trend=radius'
       return
     }
-    window.history.replaceState(null, '', t ? `#/chem?tool=${t}` : '#/chem')
-    viewTransition(t ? 'forward' : 'back', () => setToolState(t))
+    window.location.hash = t ? `#/chem?tool=${t}` : '#/chem'
   }
 
   const info = tool ? INFO[tool] : null
