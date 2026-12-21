@@ -21,6 +21,19 @@ interface Props {
   children?: ReactNode
   /** Makes every element a button (smart periodic table). */
   onPick?: (z: number) => void
+  /** Trend mode: colour every element by a value instead of its group. */
+  heat?: Heat | null
+  /** Bumped on every mode switch to replay the flip animation ('a' / 'b' alternate, null = idle). */
+  flip?: 'a' | 'b' | null
+}
+
+export interface Heat {
+  /** Per atomic number: colour, position on the scale (0–1) and the value as text; null = no data. */
+  cells: Record<number, { c: string; t: number; text: string } | null>
+  /** Draw a ball sized by the value (atomic radius). */
+  balls: boolean
+  /** Name of the measure, for the tooltip. */
+  label: string
 }
 
 interface Hover {
@@ -30,7 +43,7 @@ interface Hover {
 
 const TIP_W = 290
 
-function Tooltip({ el, rect, owner, showOwner }: Hover & { owner?: Owner; showOwner: boolean }) {
+function Tooltip({ el, rect, owner, showOwner, extra }: Hover & { owner?: Owner; showOwner: boolean; extra?: { label: string; value: string } }) {
   const { t, elName, catLabel, groupShort } = useI18n()
   const below = rect.top < 250
   const left = Math.min(Math.max(rect.left + rect.width / 2, TIP_W / 2 + 8), window.innerWidth - TIP_W / 2 - 8)
@@ -61,6 +74,12 @@ function Tooltip({ el, rect, owner, showOwner }: Hover & { owner?: Owner; showOw
           <dt>{el.group ? t('tipGroup') : t('fBlock')}</dt>
           <dd>{groupShort(el)}</dd>
         </div>
+        {extra && (
+          <div className="etip__extra">
+            <dt>{extra.label}</dt>
+            <dd>{extra.value}</dd>
+          </div>
+        )}
       </dl>
       {showOwner && (
         <div className="etip__owner">
@@ -85,29 +104,59 @@ function Tooltip({ el, rect, owner, showOwner }: Hover & { owner?: Owner; showOw
 const cellStyle = (el: Element): CSSProperties =>
   ({ gridRow: el.row, gridColumn: el.col, '--d': `${Math.round((el.col + el.row * 1.6) * 16)}ms` }) as CSSProperties
 
+type HeatCell = { c: string; t: number; text: string } | null
+
 /** One element tile. Memoised so a spin tick only re-renders the few cells whose state changed. */
-const Cell = memo(function Cell({ el, state, hovered, label, onPick }: { el: Element; state: CellState; hovered: boolean; label?: string; onPick?: (z: number) => void }) {
+const Cell = memo(function Cell({
+  el,
+  state,
+  hovered,
+  label,
+  onPick,
+  heat,
+  balls,
+}: {
+  el: Element
+  state: CellState
+  hovered: boolean
+  label?: string
+  onPick?: (z: number) => void
+  /** undefined = group colours; null = trend mode without data for this element. */
+  heat?: HeatCell
+  balls?: boolean
+}) {
   const classes = ['cell', `cell--${state}`]
-  if (state === 'on' || state === 'trail' || state === 'mine' || state === 'dim') classes.push(`cat--${el.category}`)
+  const coloured = state === 'on' || state === 'trail' || state === 'mine' || state === 'dim'
+  let style = cellStyle(el)
+  if (heat !== undefined && coloured) {
+    classes.push(heat ? 'cell--heat' : 'cell--nodata')
+    if (heat && balls) classes.push('cell--ball')
+    // In trend mode cells flip in order of their value: the scale "fills up" from low to high.
+    style = { ...style, '--td': heat ? `${Math.round(heat.t * 650)}ms` : '700ms', ...(heat ? { '--c': heat.c, '--t': heat.t } : {}) } as CSSProperties
+  } else if (coloured) classes.push(`cat--${el.category}`)
   if (hovered) classes.push('cell--hover')
   const inner = (
     <>
+      <i className="cell__ball" aria-hidden="true" />
       <span className="cell__num">{el.z}</span>
       <span className="cell__sym">{el.symbol}</span>
+      <span className="cell__val" aria-hidden={!heat}>
+        {heat ? heat.text : ''}
+      </span>
     </>
   )
   return onPick ? (
-    <button type="button" data-z={el.z} className={`${classes.join(' ')} cell--btn`} style={cellStyle(el)} aria-label={label} onClick={() => onPick(el.z)}>
+    <button type="button" data-z={el.z} className={`${classes.join(' ')} cell--btn`} style={style} aria-label={heat ? `${label}: ${heat.text}` : label} onClick={() => onPick(el.z)}>
       {inner}
     </button>
   ) : (
-    <div data-z={el.z} className={classes.join(' ')} style={cellStyle(el)}>
+    <div data-z={el.z} className={classes.join(' ')} style={style}>
       {inner}
     </div>
   )
 })
 
-function PeriodicTableImpl({ states, owners, showTips, children, onPick }: Props) {
+function PeriodicTableImpl({ states, owners, showTips, children, onPick, heat, flip }: Props) {
   const { t, elName } = useI18n()
   const [hover, setHover] = useState<Hover | null>(null)
   // Cells fly in once when the table appears (mode switch, class switch, page load).
@@ -128,14 +177,23 @@ function PeriodicTableImpl({ states, owners, showTips, children, onPick }: Props
   return (
     <>
       <div
-        className={`ptable${entering ? ' ptable--enter' : ''}`}
+        className={`ptable${entering ? ' ptable--enter' : ''}${heat ? ' ptable--heat' : ''}${flip ? ` ptable--flip-${flip}` : ''}`}
         role={onPick ? 'group' : 'img'}
         aria-label={onPick ? t('exploreTitle') : t('tableAria')}
         onPointerOver={onOver}
         onPointerLeave={() => setHover(null)}
       >
         {ELEMENTS.map((el) => (
-          <Cell key={el.z} el={el} state={states[el.z] ?? 'off'} hovered={showTips && hover?.el.z === el.z} label={onPick ? `${el.z} ${el.symbol} ${elName(el)}` : undefined} onPick={onPick} />
+          <Cell
+            key={el.z}
+            el={el}
+            state={states[el.z] ?? 'off'}
+            hovered={showTips && hover?.el.z === el.z}
+            label={onPick ? `${el.z} ${el.symbol} ${elName(el)}` : undefined}
+            onPick={onPick}
+            heat={heat ? (heat.cells[el.z] ?? null) : undefined}
+            balls={heat?.balls}
+          />
         ))}
         {children && <div className="ptable__inset">{children}</div>}
         <div className="cell cell--marker" style={{ gridRow: 6, gridColumn: 3 }} aria-hidden="true">
@@ -145,7 +203,15 @@ function PeriodicTableImpl({ states, owners, showTips, children, onPick }: Props
           <span className="cell__sym">89–103</span>
         </div>
       </div>
-      {showTips && hover && <Tooltip key={hover.el.z} {...hover} owner={owners?.[hover.el.z]} showOwner={!!owners} />}
+      {showTips && hover && (
+        <Tooltip
+          key={hover.el.z}
+          {...hover}
+          owner={owners?.[hover.el.z]}
+          showOwner={!!owners}
+          extra={heat ? { label: heat.label, value: heat.cells[hover.el.z]?.text ?? '—' } : undefined}
+        />
+      )}
     </>
   )
 }

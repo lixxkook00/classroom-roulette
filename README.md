@@ -113,13 +113,20 @@ The lab tab loads three.js on demand (its own chunk), so the other tabs stay lig
   6. *Tính theo phương trình*: a new problem every time (metal + acid → H₂ volume or salt mass, burning, CaCO₃,
      ethanol, Zn + CuSO₄, neutralisation volumes) with the 3-step solution revealed one step at a time. Gas
      volumes use 24.79 L/mol (25 °C, 1 bar); masses use the textbook's rounded atomic masses.
-  7. *Xu hướng bảng tuần hoàn*: the table coloured by atomic radius (with sized balls), electronegativity or first
-     ionisation energy for periods 1–5, with the direction across a period / down a group and why.
+  7. *Xu hướng bảng tuần hoàn*: opens the smart periodic table in trend mode (below).
 
   The logic is in `src/chem/` (`formula.ts` parses formulas, balances equations and builds ionic formulas;
   `data.ts` holds the equations, ions, solubility, metals and trend values; `ph.ts` the pH maths; `stoich.ts` the
   problem generator). `npx tsx scripts/check-practice.ts` checks all of it: every equation balanced, pH against
   textbook values, and 6,000 generated calculation problems recomputed independently.
+- **Trend modes on the periodic table** (*Xem theo: Nhóm nguyên tố · Bán kính · Độ âm điện · Năng lượng ion hoá*, at the
+  top of *Bảng tuần hoàn*): the same table recoloured by atomic radius (with balls sized by the radius),
+  electronegativity or first ionisation energy, with each value on its tile. Switching flips every tile over in order
+  of its value, so the colour scale visibly "fills up" from low to high; the gap at the top of the table shows the
+  scale and the direction across a period / down a group, with one line on why underneath. Tooltips and the element
+  card show the values (the card highlights the one on screen). The link remembers the mode (`/#/table?trend=en`).
+  Data covers Z 1–86 (`src/data/trends.ts`, sources listed there); period 7 and its f-block are marked
+  "no data". On phones the switch shrinks to icons with the active mode's name.
 - **Smart periodic table** (*Bảng tuần hoàn thông minh*, for students): click any element for
   its name with IPA (phiên âm) and an English pronunciation button — UK or US accent, normal or
   slow (browser voices), a 3-D stage (WebGL, loaded on demand) with two views — *Nguyên tử*: a nucleus of
@@ -226,6 +233,7 @@ src/
   data/elements.ts          118 elements: symbol, name, mass, group, position, fun fact (EN)
   data/facts.vi.ts          Vietnamese fun facts and traditional names
   data/chem.ts              electron configurations, states, equations, guess matching
+  data/trends.ts            radius, electronegativity, ionisation energy (Z 1–86) for the trend modes
   speech.ts                 English pronunciation, UK / US voices (Web Speech API)
   data/pronunciation.ts     IPA (UK + US) for all 118 names
   pin.ts                    teacher password hashing (shared with vite.config.ts)

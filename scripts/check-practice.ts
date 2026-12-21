@@ -1,5 +1,6 @@
 // Checks the data behind the "Hoá học" activities: npx tsx scripts/check-practice.ts
-import { BALANCE_EQUATIONS, ION_PAIRS, METALS, SERIES, SOLUTIONS, RADIUS, EN, IE, TREND_MAX_Z } from '../src/chem/data'
+import { BALANCE_EQUATIONS, ION_PAIRS, METALS, SERIES, SOLUTIONS } from '../src/chem/data'
+import { EN, IE, RADIUS, TREND_DIR, TREND_MAX_Z, trendValue } from '../src/data/trends'
 import { balance, fmt, ionFormula, isBalanced, molarMass, parseEquation, writeEquation } from '../src/chem/formula'
 import { liquidColor, solvePH } from '../src/chem/ph'
 import { TEMPLATES, VM, makeProblem } from '../src/chem/stoich'
@@ -40,7 +41,21 @@ for (const m of METALS)
   }
 
 // Trends: one value per element.
-if (RADIUS.length !== TREND_MAX_Z || EN.length !== TREND_MAX_Z || IE.length !== TREND_MAX_Z) fail('trend arrays must have one value per element')
+if (RADIUS.length !== TREND_MAX_Z || EN.length !== TREND_MAX_Z || IE.length !== TREND_MAX_Z) fail(`trend arrays must have one value per element (${RADIUS.length}, ${EN.length}, ${IE.length})`)
+// Spot checks against the source tables, and the textbook trends on the main groups.
+const spot: [string, number, number][] = [['radius', 1, 32], ['radius', 11, 155], ['radius', 55, 232], ['radius', 86, 142], ['en', 9, 3.98], ['en', 55, 0.79], ['en', 79, 2.54], ['ie', 2, 2372], ['ie', 55, 376], ['ie', 80, 1007]]
+for (const [t, z, v] of spot) if (trendValue(t as 'radius', z) !== v) fail(`trend ${t} Z=${z}: ${trendValue(t as 'radius', z)} ≠ ${v}`)
+// Group 1 and group 17 follow the "down a group" direction; periods 2–3 (Li→F, Na→Cl) follow "across".
+const series = (zs: number[], t: 'radius' | 'en' | 'ie', dir: 'up' | 'down') => {
+  const v = zs.map((z) => trendValue(t, z)!)
+  for (let i = 1; i < v.length; i++) if (dir === 'up' ? v[i] < v[i - 1] : v[i] > v[i - 1]) fail(`${t} should go ${dir} along ${zs.join(',')}: ${v.join(',')}`)
+}
+for (const t of ['radius', 'en', 'ie'] as const) {
+  series([3, 11, 19, 37, 55], t, TREND_DIR[t].down)
+  series([9, 17, 35, 53], t === 'radius' ? 'radius' : t, TREND_DIR[t].down)
+  // Na Mg Si P Cl (Al and S dip in ionisation energy, the known textbook exceptions; K = Rb in electronegativity)
+  series([11, 12, 14, 15, 17], t, TREND_DIR[t].across)
+}
 
 // Molar masses used by the calculation trainer.
 for (const f of ['Mg', 'Zn', 'Fe', 'Al', 'MgCl2', 'ZnCl2', 'FeCl2', 'MgO', 'Al2O3', 'CaCO3', 'CaO', 'C2H5OH', 'Cu', 'NaOH']) molarMass(f)

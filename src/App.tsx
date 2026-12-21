@@ -304,7 +304,7 @@ function Screens() {
             initialSection={(['sets', 'questions'] as Section[]).find((s) => s === params.get('tab'))}
           />
         ) : view === 'table' ? (
-          <ExploreScreen canShare={teacher} />
+          <ExploreScreen canShare={teacher} initialMode={params.get('trend')} key={params.get('trend') ?? ''} />
         ) : view === 'chem' ? (
           <ChemHub tool={params.get('tool')} canShare={teacher} key={params.get('tool') ?? ''} />
         ) : view === 'lab' ? (

@@ -188,28 +188,3 @@ export const SOLUTIONS: Solution[] = [
 /** Colour of a salt solution, by its metal ion. */
 export const ION_COLOR: Record<string, string> = { Cu: 'rgba(64, 150, 255, 0.6)', Fe: 'rgba(170, 215, 140, 0.6)' }
 export const CLEAR = 'rgba(220, 230, 235, 0.25)'
-
-/* ---------- Periodic trends (periods 1–5) ---------- */
-export type Trend = 'radius' | 'en' | 'ie'
-
-/** Covalent radius in pm (Cordero et al. 2008), Z = 1…54. */
-export const RADIUS = [
-  31, 28, 128, 96, 84, 76, 71, 66, 57, 58, 166, 141, 121, 111, 107, 105, 102, 106, 203, 176, 170, 160, 153, 139, 139, 132, 126, 124, 132, 122, 122, 120, 119,
-  120, 120, 116, 220, 195, 190, 175, 164, 154, 147, 146, 142, 139, 145, 144, 142, 139, 139, 138, 139, 140,
-]
-/** Pauling electronegativity, Z = 1…54 (null for He, Ne, Ar). */
-export const EN: (number | null)[] = [
-  2.2, null, 0.98, 1.57, 2.04, 2.55, 3.04, 3.44, 3.98, null, 0.93, 1.31, 1.61, 1.9, 2.19, 2.58, 3.16, null, 0.82, 1.0, 1.36, 1.54, 1.63, 1.66, 1.55, 1.83, 1.88,
-  1.91, 1.9, 1.65, 1.81, 2.01, 2.18, 2.55, 2.96, 3.0, 0.82, 0.95, 1.22, 1.33, 1.6, 2.16, 1.9, 2.2, 2.28, 2.2, 1.93, 1.69, 1.78, 1.96, 2.05, 2.1, 2.66, 2.6,
-]
-/** First ionisation energy in kJ/mol, Z = 1…54. */
-export const IE = [
-  1312, 2372, 520, 900, 801, 1086, 1402, 1314, 1681, 2081, 496, 738, 578, 787, 1012, 1000, 1251, 1521, 419, 590, 633, 659, 651, 653, 717, 763, 760, 737, 746,
-  906, 579, 762, 947, 941, 1140, 1351, 403, 550, 600, 640, 652, 684, 702, 710, 720, 804, 731, 868, 558, 709, 834, 869, 1008, 1170,
-]
-export const TREND_MAX_Z = 54
-
-export function trendValue(trend: Trend, z: number): number | null {
-  if (z > TREND_MAX_Z) return null
-  return trend === 'radius' ? RADIUS[z - 1] : trend === 'en' ? EN[z - 1] : IE[z - 1]
-}

@@ -4,6 +4,7 @@ import { ELEMENTS } from '../data/elements'
 import { NAME_VI_EXTRA } from '../data/facts.vi'
 import { lookOf } from '../data/looks'
 import { englishName, ipa } from '../data/pronunciation'
+import { TRENDS, TREND_UNIT, trendValue, type Trend } from '../data/trends'
 import { useI18n } from '../i18n'
 import { canSpeak, speakEnglish, useAccent, useHasVoice } from '../speech'
 import { BohrAtom } from './BohrAtom'
@@ -14,7 +15,11 @@ interface Props {
   z: number
   onClose: () => void
   onNavigate: (z: number) => void
+  /** Trend shown on the table right now — its fact is highlighted. */
+  highlight?: Trend | null
 }
+
+const TREND_KEY = { radius: 'trendRadius', en: 'trendEn', ie: 'trendIe' } as const
 
 // WebGL stage (three.js) loads on demand; the SVG atom shows until it arrives.
 const ElementStage = lazy(() => import('./atom3d/ElementStage'))
@@ -45,9 +50,9 @@ function Icon({ name }: { name: string }) {
   )
 }
 
-function Fact({ icon, label, children, wide }: { icon: string; label: string; children: ReactNode; wide?: boolean }) {
+function Fact({ icon, label, children, wide, hot }: { icon: string; label: string; children: ReactNode; wide?: boolean; hot?: boolean }) {
   return (
-    <div className={`lab-card${wide ? ' lab-card--wide' : ''}`}>
+    <div className={`lab-card${wide ? ' lab-card--wide' : ''}${hot ? ' lab-card--hot' : ''}`}>
       <dt>
         <Icon name={icon} />
         {label}
@@ -58,8 +63,8 @@ function Fact({ icon, label, children, wide }: { icon: string; label: string; ch
 }
 
 /** Element card for the smart periodic table: atom model, facts, pronunciation and equations. */
-export function ElementDetail({ z, onClose, onNavigate }: Props) {
-  const { t, lang, elFact, catLabel, groupShort } = useI18n()
+export function ElementDetail({ z, onClose, onNavigate, highlight = null }: Props) {
+  const { t, lang, locale, elFact, catLabel, groupShort } = useI18n()
   const el = ELEMENTS[z - 1]
   const config = electronConfig(z)
   const shells = shellCounts(z)
@@ -237,6 +242,14 @@ export function ElementDetail({ z, onClose, onNavigate }: Props) {
             <Fact icon={state} label={t('stateLabel')}>
               {t(STATE_KEY[state])}
             </Fact>
+            {TRENDS.map((tr) => {
+              const v = trendValue(tr, z)
+              return (
+                <Fact key={tr} icon={tr === 'radius' ? 'mass' : 'z'} label={`${t(TREND_KEY[tr])}${TREND_UNIT[tr] ? ` (${TREND_UNIT[tr]})` : ''}`} hot={highlight === tr}>
+                  {v === null ? '—' : new Intl.NumberFormat(locale, { maximumFractionDigits: 2, useGrouping: false }).format(v)}
+                </Fact>
+              )
+            })}
             <Fact icon="z" label={`${t('econf')}${config.predicted ? ` ${t('predicted')}` : ''}`} wide>
               <ConfigView config={config} />
             </Fact>
