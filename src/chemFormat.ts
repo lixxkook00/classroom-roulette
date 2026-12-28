@@ -14,10 +14,13 @@ export const toSup = (s: string) => [...s].map((c) => SUP[c] ?? c).join('')
 // coefficient? · formula (symbols, digits, brackets) · charge? — not glued to other letters/digits.
 const TOKEN = /(?<![\p{L}\p{N}_])(\d*)((?:[A-Z][a-z]?\d*|\((?:[A-Z][a-z]?\d*)+\)\d*|\[(?:[A-Z][a-z]?\d*)+\]\d*)+)(\d*[+-])?(?![\p{L}\p{N}])/gu
 
-/** Every element symbol in the formula is real (so "Bài", "OK", "A1" are left alone). */
+/**
+ * Every element symbol in the formula is real (so "Bài", "OK", "A1" are left alone). R (an alkyl
+ * group, as in RCOOH or (RCOO)3C3H5) is allowed next to real elements, but never on its own ("5R").
+ */
 function realFormula(f: string): boolean {
   const syms = f.match(/[A-Z][a-z]?/g) ?? []
-  return syms.length > 0 && syms.every((s) => SYMBOLS.has(s))
+  return syms.some((s) => SYMBOLS.has(s)) && syms.every((s) => SYMBOLS.has(s) || s === 'R')
 }
 
 function formatToken(coef: string, formula: string, charge: string | undefined): string | null {

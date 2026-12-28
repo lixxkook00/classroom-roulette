@@ -3,7 +3,7 @@ import { MOLECULES, type AtomKind, type Lesson, type Molecule } from '../../data
 import { playLock, playTick, playWin } from '../../sound'
 import { Molecule3D } from './Molecule3D'
 import { Chem } from './shared'
-import { formulaOf, HILL, soundOn, UI, useL } from './labKit'
+import { formulaOf, groupShort as shortOf, HILL, soundOn, UI, useL } from './labKit'
 
 /* ---------- Part: the lesson's molecule ---------- */
 export function MoleculePart({ lesson }: { lesson: Lesson }) {
@@ -50,7 +50,7 @@ export function MoleculePart({ lesson }: { lesson: Lesson }) {
 
   const pickedAtom = picked ? mol.atoms.find((a) => a.id === picked) : null
   // Short name of the group for the button, e.g. "–OH" from "nhóm –OH (hydroxyl)".
-  const groupShort = mol.group ? (/[–-][A-Z][A-Za-z]*|C[=≡]C/.exec(mol.group.label.en)?.[0] ?? L(mol.group.label)) : ''
+  const groupShort = mol.group ? (shortOf(mol.group.label.en) ?? L(mol.group.label)) : ''
 
   return (
     <div className="lab-grid">
@@ -108,7 +108,7 @@ export function MoleculePart({ lesson }: { lesson: Lesson }) {
             ))}
             {count >= order.length && (
               <span className="tally__result">
-                → <Chem text={formulaOf(tally)} />
+                → <Chem text={tally.R ? mol.formula : formulaOf(tally)} />
               </span>
             )}
           </div>
@@ -138,7 +138,7 @@ export function ComparePart({ lesson }: { lesson: Lesson }) {
     { label: L(UI.rowFormula), value: (m) => m.formula },
     { label: L(UI.rowCondensed), value: (m) => m.condensed },
     { label: L(UI.rowElements), value: (m) => m.elements },
-    { label: L(UI.rowGroup), value: (m) => (m.group ? (/[–-][A-Z][A-Za-z]*|C[=≡]C/.exec(m.group.label.en)?.[0] ?? L(m.group.label)) : L(UI.none)) },
+    { label: L(UI.rowGroup), value: (m) => (m.group ? (shortOf(m.group.label.en) ?? L(m.group.label)) : L(UI.none)) },
   ]
   const groupsShown = shown.has(3)
 

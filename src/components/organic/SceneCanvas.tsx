@@ -38,12 +38,15 @@ function cssToColor(c: string): { color: THREE.Color; alpha: number } {
   return col
 }
 
+/** Opacity of a liquid: a little more than its CSS alpha; nearly opaque for strongly coloured ones (starch + iodine). */
+const liquidOpacity = (alpha: number) => (alpha >= 0.99 ? 0.97 : clamp(alpha + 0.18, 0.4, 0.9))
+
 const liquidMat = (c: string) => {
   const { color, alpha } = cssToColor(c)
   return new THREE.MeshPhysicalMaterial({
     color,
     transparent: true,
-    opacity: clamp(alpha + 0.18, 0.4, 0.9),
+    opacity: liquidOpacity(alpha),
     roughness: 0.2,
     metalness: 0,
     clearcoat: 0.25,
@@ -56,7 +59,7 @@ const liquidMat = (c: string) => {
 function setLiquidColor(m: THREE.MeshPhysicalMaterial, c: string) {
   const { color, alpha } = cssToColor(c)
   m.color.copy(color)
-  m.opacity = clamp(alpha + 0.18, 0.4, 0.9)
+  m.opacity = liquidOpacity(alpha)
 }
 
 /* ---------- lathe helpers ---------- */
@@ -156,6 +159,8 @@ class FlameSystem {
   private colors: THREE.InstancedBufferAttribute
   private alphas: THREE.InstancedBufferAttribute
   glow = 0
+  /** Not enough oxygen: a bright yellow-orange flame instead of a pale blue one. */
+  sooty = false
   private camera: THREE.Camera
   constructor(scene: THREE.Scene, camera: THREE.Camera) {
     this.camera = camera
@@ -210,6 +215,15 @@ class FlameSystem {
       this.dummy.scale.set(sz, sz, 1)
       this.dummy.updateMatrix()
       this.mesh.setMatrixAt(n, this.dummy.matrix)
+      if (this.sooty) {
+        // incomplete burning: glowing soot makes the flame yellow and bright
+        col[n * 3] = 1.0
+        col[n * 3 + 1] = u < 0.4 ? 0.78 : 0.5
+        col[n * 3 + 2] = u < 0.4 ? 0.35 : 0.15
+        alp[n] = (1 - u) * 0.34 * this.glow
+        n++
+        continue
+      }
       // ethanol: pale blue core, faint warm tip
       if (u < 0.55) {
         col[n * 3] = 0.3
@@ -398,6 +412,29 @@ function spiritLamp(k = 1) {
   g.add(body, liquid, collar, wick)
   g.scale.setScalar(k)
   g.userData.wickTop = 3.95 * k
+  return g
+}
+
+/** A laboratory gas burner: heavy base, steel tube, gas inlet. */
+function gasBurner() {
+  const g = new THREE.Group()
+  const steel = new THREE.MeshStandardMaterial({ color: 0x9aa3a8, metalness: 0.85, roughness: 0.3 })
+  const dark = new THREE.MeshStandardMaterial({ color: 0x3c4448, metalness: 0.6, roughness: 0.45 })
+  const base = new THREE.Mesh(lathe([[0, 0], [1.9, 0], [1.95, 0.15], [1.7, 0.55], [0.6, 0.75], [0, 0.78]]), dark)
+  base.castShadow = true
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 3.4, 32), steel)
+  tube.position.y = 2.4
+  tube.castShadow = true
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.4, 32), steel)
+  collar.position.y = 1.1
+  const inlet = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 1.6, 16), steel)
+  inlet.rotation.z = Math.PI / 2
+  inlet.position.set(-1.1, 0.95, 0)
+  const hose = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.16, 12, 32, Math.PI * 0.6), new THREE.MeshStandardMaterial({ color: 0xe36b4a, roughness: 0.7 }))
+  hose.position.set(-1.9, 0.15, 0)
+  hose.rotation.z = Math.PI * 0.45
+  g.add(base, tube, collar, inlet, hose)
+  g.userData.top = 4.1
   return g
 }
 
@@ -607,7 +644,7 @@ function buildTube(ctx: ThreeCtx, scene: Extract<Scene, { kind: 'tube' }>, reduc
       const b = cssToColor(lq.after)
       const u = easeOut(clamp((el - 0.4) / 3.2))
       liquidM.color.copy(a.color).lerp(b.color, u)
-      liquidM.opacity = clamp(lerp(a.alpha, b.alpha, u) + 0.18, 0.4, 0.9)
+      liquidM.opacity = liquidOpacity(lerp(a.alpha, b.alpha, u))
     } else setLiquidColor(liquidM, lq.color)
     liquid.scale.y = 1 + (running ? Math.sin(t * 2.5) * 0.004 : 0)
 
@@ -753,7 +790,16 @@ function buildBurn(ctx: ThreeCtx, scene: Extract<Scene, { kind: 'burn' }>, reduc
   let size = 2.4
   let splint: THREE.Group | null = null
   let splintFlame: FlameSystem | null = null
-  if (scene.vessel === 'lamp') {
+  if (scene.vessel === 'burner') {
+    const burner = gasBurner()
+    group.add(burner)
+    flameY = burner.userData.top as number
+    width = 0.3
+    size = 2.6
+    const lbl = textSprite(scene.fuel, { size: 0.62 })
+    lbl.position.set(2.4, 1.6, 0.6)
+    group.add(lbl)
+  } else if (scene.vessel === 'lamp') {
     const lamp = spiritLamp(1)
     group.add(lamp)
     flameY = lamp.userData.wickTop as number
@@ -809,9 +855,35 @@ function buildBurn(ctx: ThreeCtx, scene: Extract<Scene, { kind: 'burn' }>, reduc
     return sp
   })
 
+  flame.sooty = !!scene.sooty
+  // soot specks drifting up from a yellow flame
+  const soot = scene.sooty ? new THREE.InstancedMesh(new THREE.SphereGeometry(0.06, 6, 5), new THREE.MeshStandardMaterial({ color: 0x1d1f1e, roughness: 1 }), 40) : null
+  const specks: { x: number; y: number; z: number; life: number }[] = []
+  if (soot) {
+    soot.count = 0
+    group.add(soot)
+  }
+  const sd = new THREE.Object3D()
+
   const update: Rig['update'] = (dt, t, el, phase) => {
     const lit = phase !== 'idle'
     flame.update(dt, t, 0, flameY, 0, size, lit, width, reduced)
+    if (soot) {
+      if (lit && specks.length < 40 && Math.random() < dt * (reduced ? 6 : 14)) specks.push({ x: rnd(-0.3, 0.3), y: flameY + size * 0.9, z: rnd(-0.3, 0.3), life: 0 })
+      let n = 0
+      for (const p of specks) {
+        p.life += dt
+        p.y += dt * 1.6
+        p.x += Math.sin(t * 3 + p.z * 9) * dt * 0.4
+        sd.position.set(p.x, p.y, p.z)
+        sd.scale.setScalar(1 + p.life)
+        sd.updateMatrix()
+        soot.setMatrixAt(n++, sd.matrix)
+      }
+      for (let i = specks.length - 1; i >= 0; i--) if (specks[i].life > 2.2) specks.splice(i, 1)
+      soot.count = n
+      soot.instanceMatrix.needsUpdate = true
+    }
     if (splint && splintFlame) {
       splint.visible = !lit
       if (!lit) {
@@ -835,8 +907,8 @@ function buildBurn(ctx: ThreeCtx, scene: Extract<Scene, { kind: 'burn' }>, reduc
     bubbles,
     ripples,
     reduced,
-    camTarget: new THREE.Vector3(0, scene.vessel === 'lamp' ? 3.6 : 2.6, 0),
-    radius: scene.vessel === 'lamp' ? 5.4 : 4.8,
+    camTarget: new THREE.Vector3(0, scene.vessel === 'dish' ? 2.6 : 3.8, 0),
+    radius: scene.vessel === 'dish' ? 4.8 : scene.vessel === 'burner' ? 5.6 : 5.4,
     update,
   }
 }
@@ -972,6 +1044,138 @@ function buildFerment(ctx: ThreeCtx, scene: Extract<Scene, { kind: 'ferment' }>,
   }
 }
 
+
+/* ---------- units joining into a chain / a chain breaking into units ---------- */
+function buildChain(ctx: ThreeCtx, scene: Extract<Scene, { kind: 'chain' }>, reduced: boolean): Rig {
+  const { scene: S } = ctx
+  const group = new THREE.Group()
+  S.add(group)
+  const N = 8
+  const GAP = scene.shape === 'pair' ? 1.55 : 1.4
+  const Y = 3.4
+  const col = new THREE.Color(scene.color)
+  const unitMat = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.3, clearcoat: 0.7, clearcoatRoughness: 0.2 })
+  const bondMat = new THREE.MeshStandardMaterial({ color: 0xc9d0cc, roughness: 0.35, transparent: true })
+  const ballGeo = new THREE.SphereGeometry(scene.shape === 'pair' ? 0.36 : 0.5, 28, 18)
+  const ringGeo = new THREE.CylinderGeometry(0.6, 0.6, 0.32, 6)
+  const stick = new THREE.CylinderGeometry(0.07, 0.07, 1, 12)
+
+  interface Unit {
+    g: THREE.Group
+    free: THREE.Vector3
+    chain: THREE.Vector3
+    spin: number
+    second?: THREE.Mesh
+  }
+  const units: Unit[] = Array.from({ length: N }, (_, i) => {
+    const g = new THREE.Group()
+    if (scene.shape === 'pair') {
+      const a = new THREE.Mesh(ballGeo, unitMat)
+      const b = new THREE.Mesh(ballGeo, unitMat)
+      a.position.x = -0.36
+      b.position.x = 0.36
+      const b1 = new THREE.Mesh(stick, bondMat)
+      b1.scale.set(1, 0.72, 1)
+      b1.rotation.z = Math.PI / 2
+      b1.position.y = 0.1
+      const b2 = new THREE.Mesh(stick, bondMat.clone())
+      b2.scale.set(1, 0.72, 1)
+      b2.rotation.z = Math.PI / 2
+      b2.position.y = -0.1
+      a.castShadow = b.castShadow = true
+      g.add(a, b, b1, b2)
+      group.add(g)
+      return { g, free: new THREE.Vector3(), chain: new THREE.Vector3(), spin: rnd(-1, 1), second: b2 }
+    }
+    const m = new THREE.Mesh(scene.shape === 'ring' ? ringGeo : ballGeo, unitMat)
+    if (scene.shape === 'ring') m.rotation.x = Math.PI / 2
+    m.castShadow = true
+    g.add(m)
+    group.add(g)
+    return { g, free: new THREE.Vector3(), chain: new THREE.Vector3(), spin: rnd(-1, 1) * (i % 2 ? 1 : -1) }
+  })
+  units.forEach((u, i) => {
+    const row = i % 2
+    u.free.set(-4.6 + (i * 9.2) / (N - 1) + rnd(-0.4, 0.4), Y + (row ? 1.5 : -1.2) + rnd(-0.5, 0.5), rnd(-1.2, 1.2))
+    u.chain.set((i - (N - 1) / 2) * GAP, Y + (i % 2 ? 0.28 : -0.28), 0)
+  })
+  // links between neighbours in the chain
+  const links = Array.from({ length: N - 1 }, () => {
+    const m = new THREE.Mesh(stick, bondMat.clone())
+    group.add(m)
+    return m
+  })
+  // small molecules given off (join) or taken in (split), e.g. H2O
+  const sides = scene.side
+    ? Array.from({ length: N - 1 }, () => {
+        const sp = textSprite(scene.side!, { size: 0.42, color: '#bfe3ff' })
+        sp.visible = false
+        group.add(sp)
+        return sp
+      })
+    : []
+  const before = scene.mode === 'join' ? scene.unit : scene.chain
+  const after = scene.mode === 'join' ? scene.chain : scene.unit
+  const label = textSprite(before, { size: 0.7 })
+  label.position.set(0, Y + 3.3, 0)
+  group.add(label)
+  const afterLabel = textSprite(after, { size: 0.82, color: '#f6e27a' })
+  afterLabel.position.set(0, Y + 3.3, 0)
+  afterLabel.material.opacity = 0
+  group.add(afterLabel)
+
+  const flame = new FlameSystem(S, ctx.camera)
+  const bubbles = new Bubbles(S, 2)
+  const ripples = new Ripples(S)
+  const tmp = new THREE.Vector3()
+  const up = new THREE.Vector3(0, 1, 0)
+
+  const update: Rig['update'] = (dt, t, el, phase) => {
+    // u = 0: separate units, u = 1: one chain
+    const k = phase === 'idle' ? 0 : phase === 'done' ? 1 : clamp(el / RUN_S)
+    const p = reduced ? (k < 1 ? 0 : 1) : k
+    const joined = scene.mode === 'join' ? p : 1 - p
+    const move = joined < 0.75 ? 0.5 - 0.5 * Math.cos((joined / 0.75) * Math.PI) : 1
+    units.forEach((u, i) => {
+      const bob = (1 - move) * Math.sin(t * 1.3 + i) * 0.18
+      u.g.position.lerpVectors(u.free, u.chain, move)
+      u.g.position.y += bob
+      u.g.rotation.z = (1 - move) * (u.spin * 0.9 + Math.sin(t * 0.7 + i) * 0.3)
+      u.g.rotation.y = (1 - move) * Math.sin(t * 0.5 + i * 2) * 0.6
+      if (u.second) (u.second.material as THREE.MeshStandardMaterial).opacity = 1 - clamp((joined - 0.75) / 0.25)
+    })
+    const linkOn = clamp((joined - 0.72) / 0.2)
+    links.forEach((m, i) => {
+      const a = units[i].g.position
+      const b = units[i + 1].g.position
+      const reach = scene.shape === 'pair' ? 0.36 : 0.45
+      tmp.subVectors(b, a)
+      const len = Math.max(0.01, tmp.length() - reach * 2)
+      m.position.copy(a).addScaledVector(tmp, 0.5)
+      m.quaternion.setFromUnitVectors(up, tmp.clone().normalize())
+      m.scale.set(1, len * linkOn, 1)
+      ;(m.material as THREE.MeshStandardMaterial).opacity = linkOn
+      m.visible = linkOn > 0.01
+    })
+    // the side molecules float away as each link forms (or arrive before it breaks)
+    sides.forEach((sp, i) => {
+      const at = units[i].g.position.clone().lerp(units[i + 1].g.position, 0.5)
+      const v = scene.mode === 'join' ? clamp((p - 0.72) / 0.28) : clamp(p / 0.35)
+      sp.visible = phase !== 'idle' && v > 0 && v < 1
+      const rise = scene.mode === 'join' ? v : 1 - v
+      sp.position.set(at.x, at.y - 0.9 - rise * 2.2, 0.6)
+      sp.material.opacity = scene.mode === 'join' ? 1 - v : Math.min(1, v * 3)
+    })
+    const swap = clamp((p - 0.8) / 0.2)
+    label.material.opacity = 1 - swap
+    afterLabel.material.opacity = swap
+    flame.update(dt, t, 0, -5, 0, 1, false)
+    bubbles.update(dt)
+    ripples.update(dt)
+  }
+  return { group, flame, bubbles, ripples, reduced, camTarget: new THREE.Vector3(0, Y + 0.6, 0), radius: 6.6, update }
+}
+
 /* ====================================================================
    Component
    ==================================================================== */
@@ -994,7 +1198,14 @@ export function SceneCanvas({ scene, phase, popped }: { scene: Scene; phase: Pha
       renderer.shadowMap.type = THREE.PCFSoftShadowMap
       commonLighting(S)
       const sc = props.current.scene
-      const rig = sc.kind === 'burn' ? buildBurn(ctx, sc, reduced) : sc.kind === 'ferment' ? buildFerment(ctx, sc, reduced) : buildTube(ctx, sc, reduced)
+      const rig =
+        sc.kind === 'burn'
+          ? buildBurn(ctx, sc, reduced)
+          : sc.kind === 'ferment'
+            ? buildFerment(ctx, sc, reduced)
+            : sc.kind === 'chain'
+              ? buildChain(ctx, sc, reduced)
+              : buildTube(ctx, sc, reduced)
 
       camera.fov = 30
       camera.updateProjectionMatrix()

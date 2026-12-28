@@ -1,0 +1,195 @@
+import type { Lesson } from '../types'
+
+// KHTN 9 (Kết nối tri thức) — Bài 28. Lipid, 2 tiết.
+
+export const BAI_28: Lesson = {
+  id: '28',
+  number: { vi: 'Bài 28', en: 'Lesson 28' },
+  title: { vi: 'Lipid', en: 'Lipids' },
+  sub: { vi: 'Dầu ăn, mỡ, bơ — và cách chất béo biến thành xà phòng!', en: 'Cooking oil, lard, butter — and how fat becomes soap!' },
+  badge: '(RCOO)3C3H5',
+  molecule: 'fat',
+  compare: ['glycerol', 'fat'],
+  periods: [
+    { vi: 'Lipid; chất béo: thành phần, cấu tạo, tính chất vật lí', en: 'Lipids; fats: make-up, structure, physical properties' },
+    { vi: 'Tính chất hoá học, ứng dụng, sử dụng hợp lí', en: 'Reactions, uses, healthy eating' },
+  ],
+  facts: [
+    { label: { vi: 'Lipid', en: 'Lipids' }, value: { vi: 'Chất hữu cơ trong tế bào sống, không tan trong nước, tan trong dung môi hữu cơ', en: 'Organic compounds in living cells; insoluble in water, soluble in organic solvents' } },
+    { label: { vi: 'Hai loại thường gặp', en: 'Two common kinds' }, value: { vi: 'Chất béo (dầu, mỡ) và sáp', en: 'Fats (oils, lard) and waxes' } },
+    { label: { vi: 'Chất béo', en: 'Fat' }, value: { vi: 'Triester của glycerol và acid béo: (RCOO)3C3H5', en: 'A triester of glycerol and fatty acids: (RCOO)3C3H5' } },
+    { label: { vi: 'Glycerol', en: 'Glycerol' }, value: { vi: 'C3H5(OH)3', en: 'C3H5(OH)3' } },
+    { label: { vi: 'Acid béo', en: 'Fatty acids' }, value: { vi: 'R–COOH, R mạch dài: C15H31–, C17H35–, C17H33–…', en: 'R–COOH with a long R: C15H31–, C17H35–, C17H33–…' } },
+    { label: { vi: 'Trạng thái', en: 'State' }, value: { vi: 'Lỏng (dầu lạc, dầu cá…) hoặc rắn (mỡ động vật, bơ)', en: 'Liquid (peanut oil, fish oil…) or solid (animal fat, butter)' } },
+    { label: { vi: 'Tính chất vật lí', en: 'Physical properties' }, value: { vi: 'Nhẹ hơn nước, không tan trong nước', en: 'Lighter than water, does not dissolve in it' } },
+  ],
+
+  reactions: [
+    {
+      id: 'water',
+      title: { vi: 'Dầu ăn và nước', en: 'Cooking oil and water' },
+      left: '',
+      right: '',
+      scene: { kind: 'tube', liquid: { label: 'H2O', color: 'rgba(127, 200, 232, 0.35)' }, drops: { label: 'dầu ăn', color: 'rgba(240, 196, 60, 0.9)' } },
+      start: { vi: 'Nhỏ dầu ăn vào nước', en: 'Drip cooking oil into water' },
+      hint: { vi: 'Dầu ăn sẽ tan trong nước, chìm xuống hay nổi lên?', en: 'Will the oil dissolve, sink or float?' },
+      observe: { vi: 'Dầu ăn không tan, tách thành lớp nổi lên trên mặt nước.', en: 'The oil does not dissolve; it forms a layer floating on top.' },
+      meaning: {
+        vi: 'Chất béo nhẹ hơn nước và không tan trong nước; chất béo tan được trong xăng, benzene… Vì thế vết dầu mỡ khó giặt bằng nước lã.',
+        en: 'Fats are lighter than water and insoluble in it, but dissolve in petrol, benzene… That is why grease will not wash out with plain water.',
+      },
+    },
+    {
+      id: 'soap',
+      title: { vi: 'Xà phòng hoá', en: 'Saponification' },
+      left: '(RCOO)3C3H5 + 3NaOH',
+      right: '3RCOONa + C3H5(OH)3',
+      cond: { vi: 't°', en: 't°' },
+      scene: {
+        kind: 'tube',
+        liquid: { label: 'chất béo\n+ NaOH', color: 'rgba(240, 214, 120, 0.62)', after: 'rgba(246, 242, 228, 0.86)' },
+        heat: true,
+        bubbles: true,
+      },
+      start: { vi: 'Đun nóng hỗn hợp', en: 'Heat the mixture' },
+      hint: { vi: 'Đun chất béo với dung dịch NaOH sẽ tạo ra chất gì quen thuộc trong nhà tắm?', en: 'Heating fat with NaOH solution makes something you find in every bathroom. What is it?' },
+      observe: { vi: 'Hỗn hợp đồng nhất dần, tạo thành chất sệt màu trắng đục.', en: 'The mixture becomes uniform and turns into a cloudy white paste.' },
+      meaning: {
+        vi: 'Phản ứng thuỷ phân chất béo trong môi trường kiềm tạo muối của acid béo (thành phần chính của xà phòng) và glycerol → gọi là phản ứng xà phòng hoá.',
+        en: 'Fat is hydrolysed in alkali into fatty-acid salts (the main part of soap) and glycerol — so it is called saponification.',
+      },
+      extra: {
+        left: '(RCOO)3C3H5 + 3H2O',
+        right: '3RCOOH + C3H5(OH)3',
+        cond: { vi: 'acid, t°', en: 'acid, t°' },
+        note: { vi: 'Thuỷ phân trong môi trường acid (hoặc nhờ enzyme lipase) cho acid béo và glycerol.', en: 'In acid (or with the enzyme lipase) the hydrolysis gives fatty acids and glycerol.' },
+      },
+    },
+  ],
+
+  whoTab: { vi: 'Phân loại', en: 'Sort them' },
+  whoReacts: [
+    {
+      question: { vi: 'Thực phẩm nào giàu chất béo?', en: 'Which foods are rich in fat?' },
+      hint: { vi: 'Chọn các thực phẩm giàu chất béo, rồi bấm Kiểm tra.', en: 'Pick the fatty foods, then press Check.' },
+      yes: { vi: 'Giàu chất béo', en: 'Rich in fat' },
+      no: { vi: 'Ít chất béo', en: 'Little fat' },
+      items: [
+        { label: { vi: 'Dầu lạc', en: 'Peanut oil' }, reacts: true, why: { vi: 'Dầu thực vật.', en: 'A vegetable oil.' } },
+        { label: { vi: 'Cơm', en: 'Rice' }, reacts: false, why: { vi: 'Chủ yếu là tinh bột.', en: 'Mostly starch.' } },
+        { label: { vi: 'Mỡ lợn', en: 'Lard' }, reacts: true, why: { vi: 'Mỡ động vật.', en: 'Animal fat.' } },
+        { label: { vi: 'Rau cải', en: 'Leafy greens' }, reacts: false, why: { vi: 'Nhiều nước, chất xơ, vitamin.', en: 'Water, fibre, vitamins.' } },
+        { label: { vi: 'Bơ', en: 'Butter' }, reacts: true, why: { vi: 'Chất béo từ sữa.', en: 'Milk fat.' } },
+        { label: { vi: 'Đường', en: 'Sugar' }, reacts: false, why: { vi: 'Là saccharose (carbohydrate).', en: 'Saccharose (a carbohydrate).' } },
+        { label: { vi: 'Cá hồi', en: 'Salmon' }, reacts: true, why: { vi: 'Giàu chất béo omega-3, tốt cho sức khoẻ.', en: 'Rich in healthy omega-3 fat.' } },
+        { label: { vi: 'Hạt lạc', en: 'Peanuts' }, reacts: true, why: { vi: 'Hạt có nhiều dầu.', en: 'Oily seeds.' } },
+      ],
+    },
+  ],
+
+  quiz: [
+    // ---- Tiết 1
+    {
+      kind: 'mcq',
+      period: 1,
+      text: { vi: 'Lipid là những hợp chất hữu cơ:', en: 'Lipids are organic compounds that:' },
+      options: [
+        { vi: 'Tan tốt trong nước', en: 'Dissolve well in water' },
+        { vi: 'Không tan trong nước, tan trong dung môi hữu cơ', en: 'Do not dissolve in water but do in organic solvents' },
+        { vi: 'Chỉ có trong khoáng vật', en: 'Are found only in minerals' },
+        { vi: 'Đều là chất khí', en: 'Are all gases' },
+      ],
+      answer: 1,
+      why: { vi: 'Lipid có trong tế bào sống, tan trong xăng, dầu hoả…', en: 'Lipids are in living cells and dissolve in petrol, kerosene…' },
+    },
+    {
+      kind: 'mcq',
+      period: 1,
+      text: { vi: 'Công thức chung của chất béo là:', en: 'The general formula of a fat is:' },
+      options: [{ vi: 'RCOOH', en: 'RCOOH' }, { vi: 'C3H5(OH)3', en: 'C3H5(OH)3' }, { vi: '(RCOO)3C3H5', en: '(RCOO)3C3H5' }, { vi: 'RCOONa', en: 'RCOONa' }],
+      answer: 2,
+      why: { vi: 'Chất béo là triester của glycerol với acid béo.', en: 'A fat is a triester of glycerol and fatty acids.' },
+    },
+    {
+      kind: 'mcq',
+      period: 1,
+      text: { vi: 'Ở nhiệt độ thường, chất béo nào ở thể rắn?', en: 'Which fat is solid at room temperature?' },
+      options: [{ vi: 'Dầu lạc', en: 'Peanut oil' }, { vi: 'Dầu hướng dương', en: 'Sunflower oil' }, { vi: 'Mỡ lợn', en: 'Lard' }, { vi: 'Dầu cá', en: 'Fish oil' }],
+      answer: 2,
+      why: { vi: 'Mỡ động vật, bơ thường ở thể rắn; dầu thực vật, dầu cá ở thể lỏng.', en: 'Animal fats and butter are solid; vegetable and fish oils are liquid.' },
+    },
+    {
+      kind: 'tf',
+      period: 1,
+      text: { vi: 'Chất béo nặng hơn nước nên chìm xuống đáy.', en: 'Fat is heavier than water, so it sinks.' },
+      answer: false,
+      why: { vi: 'Chất béo nhẹ hơn nước, nổi lên trên.', en: 'Fat is lighter than water and floats.' },
+    },
+    {
+      kind: 'tf',
+      period: 1,
+      text: { vi: 'Sáp phủ trên lá cây, vỏ quả giúp chống thấm nước.', en: 'The wax on leaves and fruit skins keeps water out.' },
+      answer: true,
+      why: { vi: 'Sáp là một loại lipid có tác dụng bảo vệ.', en: 'Wax is a protective lipid.' },
+    },
+    {
+      kind: 'tf',
+      period: 1,
+      text: { vi: 'Glycerol là một alcohol có 3 nhóm –OH.', en: 'Glycerol is an alcohol with three –OH groups.' },
+      answer: true,
+      why: { vi: 'C3H5(OH)3.', en: 'C3H5(OH)3.' },
+    },
+    // ---- Tiết 2
+    {
+      kind: 'mcq',
+      period: 2,
+      text: { vi: 'Đun chất béo với dung dịch NaOH thu được:', en: 'Heating a fat with NaOH solution gives:' },
+      options: [
+        { vi: 'Acid béo và nước', en: 'Fatty acids and water' },
+        { vi: 'Muối của acid béo và glycerol', en: 'Fatty-acid salts and glycerol' },
+        { vi: 'Glucose và glycerol', en: 'Glucose and glycerol' },
+        { vi: 'CO2 và H2O', en: 'CO2 and H2O' },
+      ],
+      answer: 1,
+      why: { vi: '(RCOO)3C3H5 + 3NaOH → 3RCOONa + C3H5(OH)3.', en: '(RCOO)3C3H5 + 3NaOH → 3RCOONa + C3H5(OH)3.' },
+    },
+    {
+      kind: 'mcq',
+      period: 2,
+      text: { vi: 'Phản ứng xà phòng hoá là phản ứng thuỷ phân chất béo trong môi trường:', en: 'Saponification is the hydrolysis of fats in:' },
+      options: [{ vi: 'Acid', en: 'Acid' }, { vi: 'Kiềm', en: 'Alkali' }, { vi: 'Trung tính', en: 'Neutral water' }, { vi: 'Không khí', en: 'Air' }],
+      answer: 1,
+      why: { vi: 'Đun với NaOH hoặc KOH.', en: 'Heated with NaOH or KOH.' },
+    },
+    {
+      kind: 'mcq',
+      period: 2,
+      text: { vi: 'Xà phòng hoá hoàn toàn 0,1 mol chất béo cần bao nhiêu gam NaOH?', en: 'Saponifying 0.1 mol of fat completely needs how many grams of NaOH?' },
+      options: [{ vi: '4 g', en: '4 g' }, { vi: '8 g', en: '8 g' }, { vi: '12 g', en: '12 g' }, { vi: '40 g', en: '40 g' }],
+      answer: 2,
+      why: { vi: 'n(NaOH) = 3 × 0,1 = 0,3 mol → m = 0,3 × 40 = 12 g.', en: 'n(NaOH) = 3 × 0.1 = 0.3 mol → m = 0.3 × 40 = 12 g.' },
+    },
+    {
+      kind: 'mcq',
+      period: 2,
+      text: { vi: 'Xà phòng hoá hoàn toàn 0,1 mol chất béo thu được bao nhiêu gam glycerol?', en: 'Saponifying 0.1 mol of fat gives how many grams of glycerol?' },
+      options: [{ vi: '4,6 g', en: '4.6 g' }, { vi: '9,2 g', en: '9.2 g' }, { vi: '27,6 g', en: '27.6 g' }, { vi: '18,4 g', en: '18.4 g' }],
+      answer: 1,
+      why: { vi: 'n(glycerol) = n(chất béo) = 0,1 mol; M = 92 → m = 9,2 g.', en: 'n(glycerol) = n(fat) = 0.1 mol; M = 92 → m = 9.2 g.' },
+    },
+    {
+      kind: 'tf',
+      period: 2,
+      text: { vi: 'Nên ưu tiên chất béo từ thực vật và chất béo giàu omega-3, hạn chế mỡ động vật và đồ chiên rán ở nhiệt độ cao.', en: 'Prefer plant fats and omega-3-rich fats; limit animal fat and food fried at high temperatures.' },
+      answer: true,
+      why: { vi: 'Ăn quá nhiều chất béo là một nguyên nhân gây béo phì.', en: 'Eating too much fat is one cause of obesity.' },
+    },
+    {
+      kind: 'tf',
+      period: 2,
+      text: { vi: 'Chất béo được dùng để sản xuất xà phòng và nhiên liệu biodiesel.', en: 'Fats are used to make soap and biodiesel.' },
+      answer: true,
+      why: { vi: 'Ngoài thực phẩm, chất béo còn dùng trong mỹ phẩm, dược phẩm, xà phòng, biodiesel.', en: 'Besides food, fats go into cosmetics, medicines, soap and biodiesel.' },
+    },
+  ],
+}

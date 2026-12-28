@@ -51,6 +51,7 @@ export const UI = {
     O: { vi: 'Oxygen (O) — hoá trị II', en: 'Oxygen (O) — 2 bonds' },
     N: { vi: 'Nitrogen (N) — hoá trị III', en: 'Nitrogen (N) — 3 bonds' },
     Cl: { vi: 'Chlorine (Cl) — hoá trị I', en: 'Chlorine (Cl) — 1 bond' },
+    R: { vi: 'Gốc R — mạch carbon dài của acid béo (ví dụ C17H35–)', en: 'R — the long carbon chain of a fatty acid (e.g. C17H35–)' },
   },
   // compare
   compareTitle: { vi: 'Phiếu học tập — So sánh cấu tạo', en: 'Worksheet — compare the structures' },
@@ -78,6 +79,8 @@ export const UI = {
   check: { vi: 'Kiểm tra', en: 'Check' },
   retry: { vi: 'Chọn lại', en: 'Try again' },
   whyNot: { vi: 'Không phản ứng', en: 'No reaction' },
+  whyYes: { vi: 'Có phản ứng', en: 'Reacts' },
+  whoScore2: { vi: 'Đúng {s}/{n}', en: '{s} of {n} right' },
   whoScore: { vi: 'Đúng {s}/{n} chất', en: '{s} of {n} right' },
   // quiz
   all: { vi: 'Tất cả', en: 'All' },
@@ -103,7 +106,12 @@ export const UI = {
   open: { vi: 'Mở', en: 'Open' },
 } as const
 
-export const HILL: AtomKind[] = ['C', 'H', 'Cl', 'N', 'O']
+export const HILL: AtomKind[] = ['C', 'H', 'Cl', 'N', 'O', 'R']
+
+/** Short name of a functional group from its English label: "–OH group (hydroxyl)" → "–OH", "peptide bond –CO–NH–" → "–CO–NH–". */
+export function groupShort(labelEn: string): string | null {
+  return /[–-][A-Z][A-Za-z0-9]*(?:[–-][A-Z][A-Za-z0-9]*)*[–-]?|C[=≡]C/.exec(labelEn)?.[0] ?? null
+}
 
 /** "C2H6O" from atom counts, in Hill order. */
 export function formulaOf(counts: Partial<Record<AtomKind, number>>) {

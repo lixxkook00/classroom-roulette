@@ -104,7 +104,7 @@ export function OrganicLab({ lessonId, canShare, onUseInRoulette }: Props) {
           <div className="seg lab-parts" role="group" aria-label={L(UI.partsAria)}>
             {parts.map((p, n) => (
               <button key={p} type="button" className={`seg__btn${current === p ? ' seg__btn--on' : ''}`} aria-pressed={current === p} onClick={() => setPart(p)}>
-                <span className="lab-parts__n">{n + 1}</span> {L(UI.parts[p])}
+                <span className="lab-parts__n">{n + 1}</span> {p === 'who' && lesson.whoTab ? L(lesson.whoTab) : L(UI.parts[p])}
               </button>
             ))}
           </div>

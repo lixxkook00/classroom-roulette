@@ -1,0 +1,207 @@
+import type { Lesson } from '../types'
+
+// KHTN 9 (Kết nối tri thức) — Bài 29. Carbohydrate. Glucose và saccharose, 2 tiết.
+
+export const BAI_29: Lesson = {
+  id: '29',
+  number: { vi: 'Bài 29', en: 'Lesson 29' },
+  title: { vi: 'Glucose và saccharose', en: 'Glucose and saccharose' },
+  sub: { vi: 'Carbohydrate — đường nho và đường mía có gì khác nhau?', en: 'Carbohydrates — how is grape sugar different from cane sugar?' },
+  badge: 'C6H12O6',
+  molecule: 'glucose',
+  compare: ['glucose', 'saccharose'],
+  periods: [
+    { vi: 'Carbohydrate; glucose và saccharose: công thức, trạng thái tự nhiên, tính chất vật lí', en: 'Carbohydrates; formulas, where they occur, physical properties' },
+    { vi: 'Tính chất hoá học, vai trò và ứng dụng', en: 'Reactions, roles and uses' },
+  ],
+  facts: [
+    { label: { vi: 'Carbohydrate', en: 'Carbohydrate' }, value: { vi: 'Hợp chất hữu cơ của C, H, O; thường có công thức Cn(H2O)m', en: 'Organic compounds of C, H, O; often Cn(H2O)m' } },
+    { label: { vi: 'Glucose', en: 'Glucose' }, value: { vi: 'C6H12O6, khối lượng phân tử 180 amu', en: 'C6H12O6, molar mass 180 g/mol' } },
+    { label: { vi: 'Saccharose', en: 'Saccharose' }, value: { vi: 'C12H22O11, khối lượng phân tử 342 amu', en: 'C12H22O11, molar mass 342 g/mol' } },
+    { label: { vi: 'Tính chất vật lí', en: 'Physical properties' }, value: { vi: 'Cả hai: tinh thể không màu, vị ngọt, dễ tan trong nước', en: 'Both: colourless crystals, sweet, very soluble' } },
+    { label: { vi: 'Glucose có ở', en: 'Glucose is in' }, value: { vi: 'Quả chín (nhất là nho), mật ong, máu người (khoảng 0,1%)', en: 'Ripe fruit (especially grapes), honey, human blood (about 0.1%)' } },
+    { label: { vi: 'Saccharose có ở', en: 'Saccharose is in' }, value: { vi: 'Mía, củ cải đường, thốt nốt', en: 'Sugar cane, sugar beet, palmyra palm' } },
+    { label: { vi: 'Khác nhau', en: 'Difference' }, value: { vi: 'Glucose có phản ứng tráng bạc, saccharose thì không', en: 'Glucose gives the silver mirror; saccharose does not' } },
+  ],
+
+  reactions: [
+    {
+      id: 'silver',
+      title: { vi: 'Phản ứng tráng bạc', en: 'The silver-mirror reaction' },
+      left: 'C6H12O6 + Ag2O',
+      right: 'C6H12O7 + 2Ag',
+      cond: { vi: 'NH3, t°', en: 'NH3, t°' },
+      scene: {
+        kind: 'tube',
+        liquid: { label: 'glucose +\nAgNO3/NH3', color: 'rgba(222, 236, 242, 0.32)', after: 'rgba(206, 211, 216, 0.97)' },
+        heat: true,
+      },
+      start: { vi: 'Đun nóng nhẹ ống nghiệm', en: 'Warm the tube gently' },
+      hint: { vi: 'Thành ống nghiệm sẽ thay đổi thế nào? Người ta dùng phản ứng này để làm gì?', en: 'What will happen to the glass of the tube? What is this reaction used for?' },
+      observe: { vi: 'Thành ống nghiệm phủ một lớp bạc sáng bóng như gương.', en: 'The inside of the tube is coated with shiny silver, like a mirror.' },
+      meaning: {
+        vi: 'Glucose khử hợp chất của bạc thành bạc kim loại bám lên thuỷ tinh → dùng để tráng gương, tráng ruột phích. Saccharose không có phản ứng này.',
+        en: 'Glucose turns the silver compound into silver metal that coats the glass → used to silver mirrors and vacuum flasks. Saccharose does not do this.',
+      },
+    },
+    {
+      id: 'ferment',
+      title: { vi: 'Lên men rượu', en: 'Alcoholic fermentation' },
+      left: 'C6H12O6',
+      right: '2C2H5OH + 2CO2',
+      cond: { vi: 'enzyme', en: 'enzyme' },
+      scene: { kind: 'ferment', sugar: 'C6H12O6', gas: 'CO2' },
+      start: { vi: 'Cho men vào dung dịch glucose', en: 'Add yeast to the glucose solution' },
+      hint: { vi: 'Nho chín để lâu có mùi rượu. Glucose biến thành những chất gì?', en: 'Old grapes smell of alcohol. What does the glucose turn into?' },
+      observe: { vi: 'Dung dịch sủi bọt, quả bóng phồng lên vì khí CO2.', en: 'The solution fizzes and the balloon fills with CO2.' },
+      meaning: { vi: 'Nhờ enzyme, glucose lên men thành ethylic alcohol và CO2 → sản xuất rượu, bia, cồn.', en: 'With an enzyme, glucose ferments into ethanol and CO2 → making wine, beer and alcohol.' },
+    },
+    {
+      id: 'hydrolysis',
+      title: { vi: 'Thuỷ phân saccharose', en: 'Hydrolysing saccharose' },
+      left: 'C12H22O11 + H2O',
+      right: 'C6H12O6 + C6H12O6',
+      cond: { vi: 'acid, t°', en: 'acid, t°' },
+      scene: {
+        kind: 'tube',
+        liquid: { label: 'C12H22O11', color: 'rgba(222, 236, 242, 0.32)' },
+        drops: { label: 'H2SO4', color: 'rgba(240, 240, 236, 0.6)' },
+        heat: true,
+      },
+      start: { vi: 'Nhỏ acid rồi đun nóng', en: 'Add acid and heat' },
+      hint: { vi: 'Saccharose không tráng bạc. Sau khi đun với acid, dung dịch có tráng bạc được không? Vì sao?', en: 'Saccharose gives no silver mirror. After heating with acid, will the solution give one? Why?' },
+      observe: { vi: 'Dung dịch vẫn trong suốt; lấy dung dịch sau phản ứng làm phản ứng tráng bạc thì thấy có bạc tạo thành.', en: 'The solution stays clear, but afterwards it does give the silver mirror.' },
+      meaning: {
+        vi: 'Đun với acid (hoặc nhờ enzyme), saccharose bị thuỷ phân thành glucose và fructose. Glucose tạo ra nên dung dịch tráng bạc được.',
+        en: 'With acid (or an enzyme) saccharose splits into glucose and fructose. The glucose formed gives the silver mirror.',
+      },
+    },
+  ],
+
+  whoReacts: [
+    {
+      question: { vi: 'Chất nào có phản ứng tráng bạc?', en: 'Which of these give the silver mirror?' },
+      items: [
+        { label: 'C6H12O6', name: { vi: 'glucose', en: 'glucose' }, reacts: true, left: 'C6H12O6 + Ag2O', right: 'C6H12O7 + 2Ag', why: { vi: 'Có nhóm –CHO.', en: 'It has a –CHO group.' } },
+        { label: 'C12H22O11', name: { vi: 'saccharose', en: 'saccharose' }, reacts: false, why: { vi: 'Saccharose không tráng bạc.', en: 'Saccharose does not.' } },
+        { label: 'C2H5OH', name: { vi: 'ethylic alcohol', en: 'ethanol' }, reacts: false, why: { vi: 'Không tráng bạc.', en: 'No silver mirror.' } },
+        { label: 'CH3COOH', name: { vi: 'acetic acid', en: 'acetic acid' }, reacts: false, why: { vi: 'Không tráng bạc.', en: 'No silver mirror.' } },
+      ],
+    },
+    {
+      question: { vi: 'Nguồn nào có nhiều saccharose?', en: 'Which are rich in saccharose?' },
+      hint: { vi: 'Chọn các nguồn giàu saccharose (đường mía), rồi bấm Kiểm tra.', en: 'Pick the sources rich in saccharose (cane sugar), then press Check.' },
+      yes: { vi: 'Nhiều saccharose', en: 'Rich in saccharose' },
+      no: { vi: 'Không phải', en: 'Not really' },
+      items: [
+        { label: { vi: 'Mía', en: 'Sugar cane' }, reacts: true, why: { vi: 'Nguồn chính làm đường.', en: 'The main sugar source.' } },
+        { label: { vi: 'Nho chín', en: 'Ripe grapes' }, reacts: false, why: { vi: 'Chủ yếu là glucose.', en: 'Mostly glucose.' } },
+        { label: { vi: 'Củ cải đường', en: 'Sugar beet' }, reacts: true, why: { vi: 'Dùng sản xuất đường.', en: 'Used to make sugar.' } },
+        { label: { vi: 'Gạo', en: 'Rice' }, reacts: false, why: { vi: 'Chủ yếu là tinh bột.', en: 'Mostly starch.' } },
+        { label: { vi: 'Thốt nốt', en: 'Palmyra palm' }, reacts: true, why: { vi: 'Nhựa cây chứa nhiều saccharose.', en: 'Its sap is rich in saccharose.' } },
+        { label: { vi: 'Mật ong', en: 'Honey' }, reacts: false, why: { vi: 'Chủ yếu là glucose và fructose.', en: 'Mostly glucose and fructose.' } },
+      ],
+    },
+  ],
+
+  quiz: [
+    // ---- Tiết 1
+    {
+      kind: 'mcq',
+      period: 1,
+      text: { vi: 'Công thức phân tử của glucose là:', en: 'The molecular formula of glucose is:' },
+      options: [{ vi: 'C12H22O11', en: 'C12H22O11' }, { vi: 'C6H12O6', en: 'C6H12O6' }, { vi: '(C6H10O5)n', en: '(C6H10O5)n' }, { vi: 'C2H6O', en: 'C2H6O' }],
+      answer: 1,
+      why: { vi: 'Glucose: C6H12O6; saccharose: C12H22O11.', en: 'Glucose: C6H12O6; saccharose: C12H22O11.' },
+    },
+    {
+      kind: 'mcq',
+      period: 1,
+      text: { vi: 'Glucose có nhiều nhất trong:', en: 'Glucose is most abundant in:' },
+      options: [{ vi: 'Mía', en: 'Sugar cane' }, { vi: 'Nho chín', en: 'Ripe grapes' }, { vi: 'Gạo', en: 'Rice' }, { vi: 'Củ cải đường', en: 'Sugar beet' }],
+      answer: 1,
+      why: { vi: 'Glucose còn gọi là đường nho.', en: 'Glucose is also called grape sugar.' },
+    },
+    {
+      kind: 'mcq',
+      period: 1,
+      text: { vi: 'Đường mía (đường kính) có thành phần chính là:', en: 'Table sugar (cane sugar) is mainly:' },
+      options: [{ vi: 'Glucose', en: 'Glucose' }, { vi: 'Saccharose', en: 'Saccharose' }, { vi: 'Tinh bột', en: 'Starch' }, { vi: 'Cellulose', en: 'Cellulose' }],
+      answer: 1,
+      why: { vi: 'Saccharose có nhiều trong mía, củ cải đường, thốt nốt.', en: 'Saccharose comes from cane, beet and palmyra palm.' },
+    },
+    {
+      kind: 'tf',
+      period: 1,
+      text: { vi: 'Glucose và saccharose đều là chất rắn kết tinh, không màu, vị ngọt, dễ tan trong nước.', en: 'Glucose and saccharose are both colourless, sweet crystals that dissolve easily.' },
+      answer: true,
+      why: { vi: 'Đúng.', en: 'Right.' },
+    },
+    {
+      kind: 'tf',
+      period: 1,
+      text: { vi: 'Trong máu người có một lượng nhỏ glucose, khoảng 0,1%.', en: 'Human blood contains a little glucose, about 0.1%.' },
+      answer: true,
+      why: { vi: 'Đúng — glucose cung cấp năng lượng cho tế bào.', en: 'Right — glucose feeds the cells with energy.' },
+    },
+    {
+      kind: 'tf',
+      period: 1,
+      text: { vi: 'Carbohydrate là hợp chất hữu cơ chỉ chứa C và H.', en: 'Carbohydrates contain only C and H.' },
+      answer: false,
+      why: { vi: 'Carbohydrate chứa C, H và O.', en: 'They contain C, H and O.' },
+    },
+    // ---- Tiết 2
+    {
+      kind: 'mcq',
+      period: 2,
+      text: { vi: 'Thuốc thử phân biệt dung dịch glucose với dung dịch saccharose là:', en: 'Which reagent tells glucose solution from saccharose solution?' },
+      options: [{ vi: 'Nước', en: 'Water' }, { vi: 'Quỳ tím', en: 'Litmus' }, { vi: 'Dung dịch AgNO3 trong NH3', en: 'AgNO3 in ammonia' }, { vi: 'Nước bromine', en: 'Bromine water' }],
+      answer: 2,
+      why: { vi: 'Glucose có phản ứng tráng bạc, saccharose không.', en: 'Glucose gives the silver mirror; saccharose does not.' },
+    },
+    {
+      kind: 'mcq',
+      period: 2,
+      text: { vi: 'Thuỷ phân saccharose thu được:', en: 'Hydrolysing saccharose gives:' },
+      options: [
+        { vi: 'Glucose và fructose', en: 'Glucose and fructose' },
+        { vi: 'Chỉ glucose', en: 'Only glucose' },
+        { vi: 'Ethylic alcohol và CO2', en: 'Ethanol and CO2' },
+        { vi: 'Tinh bột', en: 'Starch' },
+      ],
+      answer: 0,
+      why: { vi: 'C12H22O11 + H2O → C6H12O6 (glucose) + C6H12O6 (fructose).', en: 'C12H22O11 + H2O → C6H12O6 (glucose) + C6H12O6 (fructose).' },
+    },
+    {
+      kind: 'mcq',
+      period: 2,
+      text: { vi: 'Cho 0,1 mol glucose tráng bạc hoàn toàn. Khối lượng bạc thu được là:', en: '0.1 mol of glucose gives a complete silver mirror. The mass of silver is:' },
+      options: [{ vi: '10,8 g', en: '10.8 g' }, { vi: '21,6 g', en: '21.6 g' }, { vi: '5,4 g', en: '5.4 g' }, { vi: '43,2 g', en: '43.2 g' }],
+      answer: 1,
+      why: { vi: 'n(Ag) = 2 × 0,1 = 0,2 mol → m = 0,2 × 108 = 21,6 g.', en: 'n(Ag) = 2 × 0.1 = 0.2 mol → m = 0.2 × 108 = 21.6 g.' },
+    },
+    {
+      kind: 'mcq',
+      period: 2,
+      text: { vi: 'Lên men hoàn toàn 180 g glucose thu được bao nhiêu gam ethylic alcohol?', en: 'Fermenting 180 g of glucose completely gives how much ethanol?' },
+      options: [{ vi: '46 g', en: '46 g' }, { vi: '92 g', en: '92 g' }, { vi: '88 g', en: '88 g' }, { vi: '180 g', en: '180 g' }],
+      answer: 1,
+      why: { vi: 'n(glucose) = 1 mol → n(C2H5OH) = 2 mol → m = 2 × 46 = 92 g.', en: 'n(glucose) = 1 mol → n(C2H5OH) = 2 mol → m = 2 × 46 = 92 g.' },
+    },
+    {
+      kind: 'tf',
+      period: 2,
+      text: { vi: 'Saccharose có phản ứng tráng bạc.', en: 'Saccharose gives the silver mirror.' },
+      answer: false,
+      why: { vi: 'Chỉ sau khi thuỷ phân (tạo glucose) mới tráng bạc được.', en: 'Only after hydrolysis (which makes glucose).' },
+    },
+    {
+      kind: 'tf',
+      period: 2,
+      text: { vi: 'Glucose là nguồn năng lượng chính cho hoạt động của tế bào.', en: 'Glucose is the main energy source for cells.' },
+      answer: true,
+      why: { vi: 'Glucose được tạo ra khi tiêu hoá tinh bột, đường.', en: 'It comes from digesting starch and sugar.' },
+    },
+  ],
+}

@@ -2853,6 +2853,7 @@ html[data-nav='question']::view-transition-new(winner-box) { animation: q-in 0.4
 .atom-text--C { color: #c9d1cb; }
 .atom-text--H { color: #fff; }
 .atom-text--O { color: var(--danger); }
+.atom-text--R { color: #ffd27a; }
 .tally__result { color: var(--yellow); animation: lab-in 0.3s ease-out; }
 
 .lab-facts { margin: 0; display: grid; gap: 6px; }
@@ -2916,7 +2917,7 @@ html[data-nav='question']::view-transition-new(winner-box) { animation: q-in 0.4
 .lab-note .eq { font-size: 22px; margin-top: 10px; }
 
 /* ---- Reactions ---- */
-.react-list { display: flex; flex-direction: column; gap: 8px; }
+.react-list { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .react-list__btn {
   display: flex;
   align-items: center;
@@ -3055,6 +3056,7 @@ html[data-nav='question']::view-transition-new(winner-box) { animation: q-in 0.4
 .who__card.is-wrong { border-color: var(--danger); animation: lab-shake 0.45s; }
 .who__card.is-reacts { background: rgba(143, 227, 192, 0.1); }
 .who__label { font-family: var(--hand); font-size: clamp(32px, 5vh, 46px); line-height: 1; }
+.who__label--words { font-size: clamp(22px, 3.4vh, 30px); line-height: 1.15; overflow-wrap: anywhere; }
 .who__name { font-size: 14px; color: var(--chalk-dim); }
 .who__answer { display: flex; flex-direction: column; align-items: center; gap: 4px; animation: lab-in 0.3s ease-out; }
 .who__answer .eq { font-size: 19px; justify-content: center; row-gap: 14px; }
@@ -3111,7 +3113,7 @@ html[data-nav='question']::view-transition-new(winner-box) { animation: q-in 0.4
 @media (max-width: 1100px) {
   .lab-grid--react { grid-template-columns: minmax(0, 1.3fr) minmax(260px, 1fr); }
   .react-list { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
-  .react-list__btn { flex: 1 1 180px; min-height: 48px; }
+  .react-list__btn { flex: 1 1 180px; min-width: 0; min-height: 48px; }
 }
 @media (max-width: 820px) {
   .lab__main { padding: 4px 14px 18px; }

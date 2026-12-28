@@ -59,21 +59,29 @@ fun fact about their element.
   the colour key, or "1–20") to build your own lists for *Đoán nguyên tố*.
 - **Tabs**: *Trả lời câu hỏi* · *Bảng tuần hoàn* · *Đoán nguyên tố* · *Lab hữu cơ* · *Hoá học* · *Lớp học*. Each tab has its own
   link (`/#/table`, `/#/guess`, `/#/lab`, `/#/chem`, `/#/classes`), so students can be sent straight to one.
-- **Lab hữu cơ** (organic chemistry lab, students can open it too): pick the lesson at the top
-  (*Bài 26 · Ethylic alcohol*, *Bài 27 · Acetic acid*); the link remembers it (`/#/lab?bai=27`) and the teacher's
+- **Lab hữu cơ** (organic chemistry lab, students can open it too): every organic lesson of KHTN 9 (Kết nối tri thức,
+  chapters 7–9) — *Bài 22* Giới thiệu về hợp chất hữu cơ, *23* Alkane, *24* Alkene, *25* Nguồn nhiên liệu,
+  *26* Ethylic alcohol, *27* Acetic acid, *28* Lipid, *29* Glucose và saccharose, *30* Tinh bột và cellulose,
+  *31* Protein, *32* Polymer. Pick the lesson at the top; the link remembers it (`/#/lab?bai=27`) and the teacher's
   **Chia sẻ** button shows a QR code for it. Each lesson gets the parts its data has:
   1. *Phân tử*: a 3-D ball-and-stick model (WebGL, three.js) — it turns by itself, drag to spin it, tap atoms;
-     **Tìm nhóm –OH / –COOH** circles the functional group,
+     **Tìm nhóm –OH / –COOH / C=C / –CHO / –CO–NH–…** circles the functional group (fats show their long
+     chains as R balls, as in (RCOO)₃C₃H₅),
      **Đếm nguyên tử** counts into the molecular formula, and it morphs into the structural formula.
-  2. *So sánh*: the "Phiếu học tập số 1" table (ethane · ethylic alcohol · acetic acid) with the lesson's column
-     hidden as "……" — tap a cell to reveal it.
+  2. *So sánh*: a worksheet table comparing related molecules (e.g. butane · isobutane · cyclobutane for chain types,
+     ethane · ethylene · propylene, glucose · saccharose) with the lesson's column hidden as "……" — tap a cell to reveal it.
   3. *Độ cồn* (Bài 26): pour ethanol and water into a beaker; *Thử thách* asks "add how much water for 25°?"
      or "make 200 mL of 60°" and shows the worked solution.
   4. *Thí nghiệm*: 3-D experiments (WebGL) — glassware and a stand on a lit bench with shadows, particle flames that
      light the scene, rising bubbles, falling and dissolving solids, drops, indicator paper and an inflating balloon — burning, sodium (+ burning splint "pop"), fermentation, litmus,
-     Mg, CuO with heating, NaOH + phenolphthalein, limestone. Products stay **?** until the reaction plays.
-  5. *Ai phản ứng?*: the class picks which substances react (e.g. Zn, KOH, ZnO, NaCl, MgCO₃, Cu), then **Kiểm tra**
-     shows right/wrong with equations.
+     Mg, CuO with heating, NaOH + phenolphthalein, limestone, limewater, a gas burner (methane, butane, ethylene;
+     a yellow sooty flame when air is short), bromine water, saponification, the silver mirror, starch + iodine,
+     egg white and milk setting, and a chain animation for polymerisation (ethylene → PE, propylene → PP) and
+     hydrolysis (starch → glucose, protein → amino acids). Products stay **?** until the reaction plays.
+  5. *Ai phản ứng?* / *Phân loại*: the class picks which substances react (e.g. Zn, KOH, ZnO, NaCl, MgCO₃, Cu), or
+     sorts cards (organic or not, hydrocarbon or derivative, alkane, fossil fuel, foods rich in fat / starch /
+     protein, natural or synthetic polymer, safe fuel and 5R habits), then **Kiểm tra** shows right/wrong with
+     equations or reasons.
   6. *Luyện tập*: true/false and A–D questions from the lesson plan, filterable by *Tiết 1/2/3*, with sounds and a
      score (keys Đ/S or A–D, Space = next). Teachers get **🎯 Đưa vào "Trả lời câu hỏi"**, which saves the
      questions as a question set and selects it, so the spin picks who answers.
@@ -82,17 +90,23 @@ fun fact about their element.
 
 Lessons are plain data in `src/data/organic/` — no component code needed:
 
-1. Copy `lessons/bai27-acetic-acid.ts` to e.g. `lessons/bai28-chat-beo.ts` and change the content
+1. Copy a file in `lessons/` (e.g. `bai27-acetic-acid.ts`) and change the content
    (title, facts, reactions, `whoReacts`, quiz). Types and comments are in `types.ts`.
 2. If the lesson's molecule isn't in `molecules.ts` yet, add it there (atoms with `p: [x, y, z]` in Å for the
    3-D model and x/y in a 640 × 400 box for the structural formula, bonds with `2`/`3` for double/triple bonds,
    and the functional group to circle).
-   Already there: methane, ethane, ethylene, acetylene, methyl alcohol, ethylic alcohol, acetic acid.
+   Already there: methane, ethane, propane, butane, isobutane, cyclobutane, ethylene, propylene, acetylene,
+   vinyl chloride, methyl alcohol, ethylic alcohol, acetic acid, glycerol, a fat (with R groups), glucose (chain
+   and ring), saccharose, glycine and a dipeptide.
 3. Import it in `src/data/organic/index.ts` and add it to `LESSONS`.
+4. Run `npx tsx scripts/check-organic.ts`: it checks every molecule's bonds (C has 4, O 2…) and formula, that every
+   equation balances, and that quiz answers and periods are valid.
 
 The lab tab loads three.js on demand (its own chunk), so the other tabs stay light. Experiments are described, not drawn: a `tube` scene takes a liquid (colour before/after), an optional solid
 (`pellet`, `ribbon`, `powder`, `chunk`), drops from a dropper, indicator paper, heating, bubbles and a splint test;
-`burn` and `ferment` cover burning and fermentation.
+`burn` (spirit lamp, dish or gas burner, optionally `sooty`) and `ferment` cover burning and fermentation, and
+`chain` shows units joining into a polymer or a chain breaking into its units. Sorting games use `whoReacts` with
+`yes` / `no` labels and card labels in both languages.
 - **Góc Hoá học** (*Hoá học* tab, `/#/chem`, students can open it too; the teacher's **Chia sẻ** button shows a QR
   code for the menu or for one activity, e.g. `/#/chem?tool=balance`). Seven activities, each loaded on demand:
   1. *Cân bằng phương trình*: ▲ ▼ coefficients in front of each substance, a live atom-count table that turns green

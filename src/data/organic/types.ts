@@ -7,7 +7,8 @@ export interface Txt {
 }
 
 /* ---------- Molecules ---------- */
-export type AtomKind = 'C' | 'H' | 'O' | 'N' | 'Cl'
+/** R = a hydrocarbon chain shown as one ball (e.g. the fatty-acid chains in (RCOO)3C3H5). */
+export type AtomKind = 'C' | 'H' | 'O' | 'N' | 'Cl' | 'R'
 
 export interface Atom {
   id: string
@@ -57,8 +58,27 @@ export type Phase = 'idle' | 'running' | 'done'
  * drop in a solid, add drops, heat, dip indicator paper, watch bubbles and colour changes.
  */
 export type Scene =
-  | { kind: 'burn'; vessel: 'lamp' | 'dish'; fuel: string; products: string[] }
+  /** lamp = spirit lamp, dish = liquid in a porcelain dish, burner = a gas burner (methane, butane, ethylene…). */
+  | { kind: 'burn'; vessel: 'lamp' | 'dish' | 'burner'; fuel: string; products: string[]; /** Yellow, sooty flame (not enough oxygen). */ sooty?: boolean }
   | { kind: 'ferment'; sugar: string; gas: string }
+  /**
+   * Small units joining into a long chain (polymerisation: ethylene → PE) or a chain breaking back
+   * into its units (hydrolysis: starch → glucose, protein → amino acids).
+   */
+  | {
+      kind: 'chain'
+      mode: 'join' | 'split'
+      /** Label of one unit, e.g. "CH2=CH2", "C6H12O6", "amino acid". */
+      unit: string
+      /** Label of the chain, e.g. "PE", "(C6H10O5)n". */
+      chain: string
+      /** Colour of the unit beads. */
+      color: string
+      /** pair = two balls joined by a double bond (a C=C monomer), ring = a glucose ring, ball = an amino acid. */
+      shape: 'pair' | 'ring' | 'ball'
+      /** Small molecules taken in (split) or given off (join), e.g. "H2O". */
+      side?: string
+    }
   | {
       kind: 'tube'
       /** Liquid in the tube: label ("\n" for a second line) and colour before / after. */
@@ -95,8 +115,8 @@ export interface Reaction {
 
 /* ---------- "Which ones react?" ---------- */
 export interface ReactItem {
-  /** Formula or symbol shown on the card, e.g. "CH3–OH", "Zn". */
-  label: string
+  /** Formula or symbol shown on the card, e.g. "CH3–OH", "Zn" — or words in both languages for sorting games. */
+  label: string | Txt
   name?: Txt
   reacts: boolean
   /** Equation when it reacts. */
@@ -108,6 +128,10 @@ export interface ReactItem {
 export interface WhoReacts {
   question: Txt
   items: ReactItem[]
+  /** For sorting games ("Which are organic?"): instruction and the two answers, instead of reacts / no reaction. */
+  hint?: Txt
+  yes?: Txt
+  no?: Txt
 }
 
 /* ---------- Practice ---------- */
@@ -145,6 +169,8 @@ export interface Lesson {
   facts: Fact[]
   /** What each tiết covers, e.g. ["Công thức, tính chất vật lí", "Tính chất hoá học"]. */
   periods?: Txt[]
+  /** Tab name for the whoReacts games when they sort rather than react (default "Ai phản ứng?"). */
+  whoTab?: Txt
   /** Optional interactive extras. */
   mixer?: Mixer
   reactions: Reaction[]

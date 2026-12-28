@@ -12,10 +12,10 @@ import { easeInOut, lerp, textSprite, textTexture, useThree, YELLOW } from './th
  * flat into the structural formula (letters + thin bonds) and back.
  */
 
-const RADIUS: Record<AtomKind, number> = { C: 0.5, O: 0.47, N: 0.47, Cl: 0.6, H: 0.32 } // Å-ish
-const COLOR: Record<AtomKind, number> = { C: 0x2f3533, H: 0xf2f4f1, O: 0xd93a2b, N: 0x3b57d6, Cl: 0x48a93c }
-const LETTER: Record<AtomKind, string> = { C: '#f1f5ee', H: '#22392f', O: '#ffffff', N: '#ffffff', Cl: '#ffffff' }
-const FLAT_LETTER: Record<AtomKind, string> = { C: '#f1f5ee', H: '#f1f5ee', O: '#ff9e8a', N: '#a9b8ff', Cl: '#d4ee8a' }
+const RADIUS: Record<AtomKind, number> = { C: 0.5, O: 0.47, N: 0.47, Cl: 0.6, H: 0.32, R: 0.66 } // Å-ish
+const COLOR: Record<AtomKind, number> = { C: 0x2f3533, H: 0xf2f4f1, O: 0xd93a2b, N: 0x3b57d6, Cl: 0x48a93c, R: 0xe0a33a }
+const LETTER: Record<AtomKind, string> = { C: '#f1f5ee', H: '#22392f', O: '#ffffff', N: '#ffffff', Cl: '#ffffff', R: '#22392f' }
+const FLAT_LETTER: Record<AtomKind, string> = { C: '#f1f5ee', H: '#f1f5ee', O: '#ff9e8a', N: '#a9b8ff', Cl: '#d4ee8a', R: '#ffd27a' }
 const BOND_R = 0.13
 const UP = new THREE.Vector3(0, 1, 0)
 

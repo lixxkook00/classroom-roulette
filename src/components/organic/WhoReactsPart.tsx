@@ -50,7 +50,7 @@ export function WhoReactsPart({ games }: { games: WhoReacts[] }) {
           </div>
         )}
       </div>
-      <p className="muted">{L(UI.whoHint)}</p>
+      <p className="muted">{L(game.hint ?? UI.whoHint)}</p>
 
       <div className="who__grid">
         {game.items.map((it, i) => {
@@ -58,20 +58,26 @@ export function WhoReactsPart({ games }: { games: WhoReacts[] }) {
           const state = !checked ? '' : it.reacts === on ? ' is-right' : ' is-wrong'
           return (
             <button
-              key={it.label}
+              key={i}
               type="button"
               className={`who__card${on ? ' is-picked' : ''}${checked && it.reacts ? ' is-reacts' : ''}${state}`}
               aria-pressed={on}
               onClick={() => toggle(i)}
               style={{ animationDelay: `${i * 60}ms` }}
             >
-              <span className="who__label">
-                <Chem text={it.label} />
+              <span className={`who__label${typeof it.label === 'string' ? '' : ' who__label--words'}`}>
+                <Chem text={typeof it.label === 'string' ? it.label : L(it.label)} />
               </span>
               {it.name && <span className="who__name">{L(it.name)}</span>}
               {checked && (
                 <span className="who__answer">
-                  {it.reacts && it.left && it.right ? <Equation left={it.left} right={it.right} /> : <strong>✗ {L(UI.whyNot)}</strong>}
+                  {it.reacts && it.left && it.right ? (
+                    <Equation left={it.left} right={it.right} />
+                  ) : it.reacts ? (
+                    <strong>✓ {L(game.yes ?? UI.whyYes)}</strong>
+                  ) : (
+                    <strong>✗ {L(game.no ?? UI.whyNot)}</strong>
+                  )}
                   {it.why && (
                     <span className="who__why">
                       <Chem text={L(it.why)} />
@@ -91,7 +97,7 @@ export function WhoReactsPart({ games }: { games: WhoReacts[] }) {
           </button>
         ) : (
           <>
-            <span className={`who__score${right === game.items.length ? ' is-full' : ''}`}>{L(UI.whoScore, { s: right, n: game.items.length })}</span>
+            <span className={`who__score${right === game.items.length ? ' is-full' : ''}`}>{L(game.yes ? UI.whoScore2 : UI.whoScore, { s: right, n: game.items.length })}</span>
             <button type="button" className="btn btn--small" onClick={() => reset()}>
               {L(UI.retry)}
             </button>
