@@ -3,6 +3,9 @@ import { useI18n } from '../i18n'
 import { useL, type Txt } from '../chem/kit'
 import { LevelSeg } from '../chem/ui'
 import { SYNODIC_DAYS, moonPhase, phaseName, type PhaseName } from './math'
+import { SkyScene3D } from './scenes/SkyScene3D'
+import { usePhysView } from './physView'
+import { ViewToggle } from './ViewToggle'
 
 /*
  * Sun & Moon. "Ngày và đêm": Earth seen from above the North Pole, sunlight from the left; it spins
@@ -20,6 +23,7 @@ const S = {
   time: { vi: '{h} giờ', en: '{h}:00' },
   sunlight: { vi: 'Ánh sáng Mặt Trời', en: 'Sunlight' },
   you: { vi: 'Việt Nam', en: 'Việt Nam' },
+  northPole: { vi: 'Cực Bắc', en: 'North Pole' },
   sky: { vi: 'Bầu trời nhìn từ Việt Nam', en: 'The sky from Việt Nam' },
   east: { vi: 'Đông', en: 'East' },
   west: { vi: 'Tây', en: 'West' },
@@ -81,6 +85,7 @@ export function SkyLab() {
   const [age, setAge] = useState(7.4)
   const [playing, setPlaying] = useState(false)
   const raf = useRef(0)
+  const [view, setView] = usePhysView()
   const f = (x: number, d = 0) => new Intl.NumberFormat(locale, { maximumFractionDigits: d }).format(x)
 
   useEffect(() => {
@@ -119,6 +124,54 @@ export function SkyLab() {
   const MR = 175
   const lunar = Math.min(30, Math.floor(ph.age) + 1)
 
+  const localSky = (
+    <>
+      <defs>
+        <radialGradient id="sunG">
+          <stop offset="0" stopColor="#fff6c8" />
+          <stop offset="0.5" stopColor="#ffd24d" />
+          <stop offset="1" stopColor="#ff9e3d" stopOpacity="0" />
+        </radialGradient>
+        <clipPath id="skyClip">
+          <rect x={620} y={70} width={350} height={330} rx={14} />
+        </clipPath>
+      </defs>
+      {/* the local sky */}
+      <g clipPath="url(#skyClip)">
+        <rect x={620} y={70} width={350} height={330} style={{ fill: skyCol }} />
+        {elev < 0.05 && Array.from({ length: 18 }, (_, i) => <circle key={i} cx={640 + ((i * 97) % 320)} cy={90 + ((i * 53) % 200)} r={1.6} className="sky-star" style={{ opacity: Math.min(1, -elev * 5 + 0.2) }} />)}
+        <path d={`M640 400 Q795 ${400 - 300 * 1.02} 950 400`} className="sky-path" />
+        <circle cx={sunX} cy={sunY} r={22} fill="url(#sunG)" />
+        <circle cx={sunX} cy={sunY} r={13} className="sky-sun" />
+        <rect x={620} y={400} width={350} height={60} className="sky-ground" />
+      </g>
+      <rect x={620} y={70} width={350} height={390} rx={14} className="sky-frame" />
+      <text className="sky-dir" x={640} y={430}>
+        {L(S.east)}
+      </text>
+      <text className="sky-dir" x={950} y={430} textAnchor="end">
+        {L(S.west)}
+      </text>
+      <text className="sky-dir" x={795} y={430} textAnchor="middle">
+        {L(S.south)}
+      </text>
+      <text className="sky-label" x={795} y={56} textAnchor="middle">
+        {L(S.sky)}
+      </text>
+    </>
+  )
+  const moonSeen = (
+    <>
+      <g transform="translate(830 230)">
+        <circle r={110} className="sky-window" />
+        <MoonFace age={age} r={90} />
+      </g>
+      <text className="sky-label" x={830} y={380} textAnchor="middle">
+        {L(S.seen)}
+      </text>
+    </>
+  )
+
   return (
     <div className="cx-game sky">
       <div className="cx-bar">
@@ -148,21 +201,32 @@ export function SkyLab() {
             <input type="range" min={0} max={SYNODIC_DAYS - 0.01} step={0.05} value={age} onChange={(e) => (setPlaying(false), setAge(Number(e.target.value)))} />
           </label>
         )}
+        <ViewToggle view={view} onChange={setView} />
       </div>
 
       <div className="sky-main">
-        {mode === 'day' ? (
+        {view === '3d' ? (
+          <div className="sky-3d-wrap">
+            <SkyScene3D
+              mode={mode}
+              hour={hour}
+              moonAngle={mA}
+              labels={{ you: L(S.you), sunlight: L(S.sunlight), north: L(S.northPole) }}
+              label={mode === 'day' ? L(daylight ? S.dayTime : S.night) : L(S.phase[name])}
+              fallback={null}
+            />
+            {mode === 'day' ? (
+              <svg className="sky-inset" viewBox="610 40 370 410" aria-hidden="true">
+                {localSky}
+              </svg>
+            ) : (
+              <svg className="sky-inset sky-inset--moon" viewBox="710 110 240 290" aria-hidden="true">
+                {moonSeen}
+              </svg>
+            )}
+          </div>
+        ) : mode === 'day' ? (
           <svg className="sky-svg" viewBox="0 0 1000 520" role="img" aria-label={L(daylight ? S.dayTime : S.night)}>
-            <defs>
-              <radialGradient id="sunG">
-                <stop offset="0" stopColor="#fff6c8" />
-                <stop offset="0.5" stopColor="#ffd24d" />
-                <stop offset="1" stopColor="#ff9e3d" stopOpacity="0" />
-              </radialGradient>
-              <clipPath id="skyClip">
-                <rect x={620} y={70} width={350} height={330} rx={14} />
-              </clipPath>
-            </defs>
             {/* sunlight from the left */}
             <circle cx={-40} cy={260} r={150} fill="url(#sunG)" />
             {[-120, -60, 0, 60, 120].map((dy) => (
@@ -182,28 +246,7 @@ export function SkyLab() {
                 {L(S.you)}
               </text>
             </g>
-            {/* the local sky */}
-            <g clipPath="url(#skyClip)">
-              <rect x={620} y={70} width={350} height={330} style={{ fill: skyCol }} />
-              {elev < 0.05 && Array.from({ length: 18 }, (_, i) => <circle key={i} cx={640 + ((i * 97) % 320)} cy={90 + ((i * 53) % 200)} r={1.6} className="sky-star" style={{ opacity: Math.min(1, -elev * 5 + 0.2) }} />)}
-              <path d={`M640 400 Q795 ${400 - 300 * 1.02} 950 400`} className="sky-path" />
-              <circle cx={sunX} cy={sunY} r={22} fill="url(#sunG)" />
-              <circle cx={sunX} cy={sunY} r={13} className="sky-sun" />
-              <rect x={620} y={400} width={350} height={60} className="sky-ground" />
-            </g>
-            <rect x={620} y={70} width={350} height={390} rx={14} className="sky-frame" />
-            <text className="sky-dir" x={640} y={430}>
-              {L(S.east)}
-            </text>
-            <text className="sky-dir" x={950} y={430} textAnchor="end">
-              {L(S.west)}
-            </text>
-            <text className="sky-dir" x={795} y={430} textAnchor="middle">
-              {L(S.south)}
-            </text>
-            <text className="sky-label" x={795} y={56} textAnchor="middle">
-              {L(S.sky)}
-            </text>
+            {localSky}
           </svg>
         ) : (
           <svg className="sky-svg" viewBox="0 0 1000 540" role="img" aria-label={L(S.phase[name])}>
@@ -229,13 +272,7 @@ export function SkyLab() {
             </g>
             <line className="sky-sight" x1={M0[0]} y1={M0[1]} x2={M0[0] + (MR - 26) * Math.cos(mA)} y2={M0[1] - (MR - 26) * Math.sin(mA)} />
             {/* as seen from Earth */}
-            <g transform="translate(830 230)">
-              <circle r={110} className="sky-window" />
-              <MoonFace age={age} r={90} />
-            </g>
-            <text className="sky-label" x={830} y={380} textAnchor="middle">
-              {L(S.seen)}
-            </text>
+            {moonSeen}
           </svg>
         )}
 

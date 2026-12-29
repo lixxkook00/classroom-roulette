@@ -3,6 +3,9 @@ import { useI18n } from '../i18n'
 import { useL, type Txt } from '../chem/kit'
 import { LevelSeg } from '../chem/ui'
 import { perfFlags } from '../perf'
+import { SoundScene3D } from './scenes/SoundScene3D'
+import { usePhysView } from './physView'
+import { ViewToggle } from './ViewToggle'
 
 /*
  * Sound scope: plays a real tone (Web Audio) and draws its wave over a fixed 20 ms window, so a higher
@@ -60,6 +63,7 @@ export function SoundScope() {
   const [timbre, setTimbre] = useState<'tone' | 'guitar'>('tone')
   const [playing, setPlaying] = useState(false)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [view, setView] = usePhysView()
   const audio = useRef<{ ctx: AudioContext; osc: OscillatorNode; gain: GainNode } | null>(null)
   const f = (x: number, d = 2) => new Intl.NumberFormat(locale, { maximumFractionDigits: d }).format(x)
 
@@ -168,7 +172,7 @@ export function SoundScope() {
       cancelAnimationFrame(raf)
       window.removeEventListener('resize', onResize)
     }
-  }, [hz, amp, timbre, playing])
+  }, [hz, amp, timbre, playing, view])
 
   // Slider is logarithmic so low notes get as much room as high ones.
   const sliderVal = Math.log10(hz)
@@ -190,13 +194,18 @@ export function SoundScope() {
           ]}
         />
         {playing && <span className="muted">🔊 {L(S.care)}</span>}
+        <ViewToggle view={view} onChange={setView} />
       </div>
 
       <div className="snd-main">
-        <div className="snd-scope">
-          <canvas ref={canvasRef} className="snd-canvas" aria-label={`${f(hz, 0)} Hz, ${amp}%`} role="img" />
-          <span className="snd-window">{L(S.window)}</span>
-        </div>
+        {view === '3d' ? (
+          <SoundScene3D hz={hz} amp={amp} guitar={timbre === 'guitar'} playing={playing} hzLabel={`${f(hz, 0)} Hz`} label={`${f(hz, 0)} Hz, ${amp}%`} fallback={null} />
+        ) : (
+          <div className="snd-scope">
+            <canvas ref={canvasRef} className="snd-canvas" aria-label={`${f(hz, 0)} Hz, ${amp}%`} role="img" />
+            <span className="snd-window">{L(S.window)}</span>
+          </div>
+        )}
 
         <aside className="snd-side">
           <label className="phys-slider">

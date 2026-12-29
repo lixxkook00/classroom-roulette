@@ -3,6 +3,9 @@ import { useI18n } from '../i18n'
 import { useL, sfx, type Txt } from '../chem/kit'
 import { LevelSeg } from '../chem/ui'
 import { solveCircuit, type Layout } from './math'
+import { CircuitScene3D } from './scenes/CircuitScene3D'
+import { usePhysView } from './physView'
+import { ViewToggle } from './ViewToggle'
 
 /*
  * Circuit lab: battery, switch, ammeter and 1–3 loads (bulbs or resistors) in series, parallel or
@@ -96,6 +99,7 @@ export function CircuitLab() {
     { kind: 'bulb', r: BULB_R },
   ])
   const [sel, setSel] = useState(0)
+  const [view, setView] = usePhysView()
   const f = (x: number, d = 2) => new Intl.NumberFormat(locale, { maximumFractionDigits: d }).format(x)
 
   const n = loads.length
@@ -180,66 +184,87 @@ export function CircuitLab() {
         <button type="button" className={`btn btn--small cir-switch-btn${closed ? ' is-on' : ''}`} onClick={() => (setClosed((c) => !c), sfx.lock())}>
           {closed ? L(S.switchOff) : L(S.switchOn)}
         </button>
+        <ViewToggle view={view} onChange={setView} />
       </div>
 
       <div className="cir-main">
-        <svg className="cir-svg" viewBox="0 0 1000 520" role="img" aria-label={`I = ${f(final.i)} A`}>
-          {geo.wires.map((w, k) => (
-            <path key={k} d={pathOf(w.pts)} className="cir-wire" />
-          ))}
-          {/* current dots: speed grows with the current */}
-          {closed &&
-            geo.wires.map((w, k) => {
-              const cur = wireCurrent(w.branch)
-              if (cur <= 1e-6) return null
-              const len = w.pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - w.pts[i][0], p[1] - w.pts[i][1]), 0)
-              const dur = Math.max(0.6, len / (60 + cur * 220))
-              const count = Math.max(2, Math.round(len / 70))
-              return Array.from({ length: count }, (_, j) => (
-                <circle key={`${k}-${j}`} r={4.5} className="cir-dot">
-                  <animateMotion dur={`${dur}s`} repeatCount="indefinite" begin={`${(-dur * j) / count}s`} path={pathOf(w.pts)} />
-                </circle>
-              ))
-            })}
-          {/* battery */}
-          <g className="cir-battery" transform={`translate(${LEFT} ${MID})`}>
-            <line x1={-34} y1={-12} x2={34} y2={-12} className="cir-batt-long" />
-            <line x1={-18} y1={12} x2={18} y2={12} className="cir-batt-short" />
-            <line x1={0} y1={-40} x2={0} y2={-12} className="cir-wire" />
-            <line x1={0} y1={12} x2={0} y2={40} className="cir-wire" />
-            <text x={-44} y={-18} textAnchor="end" className="cir-label">
-              +
-            </text>
-            <text x={-44} y={30} textAnchor="end" className="cir-label">
-              −
-            </text>
-            <text x={44} y={6} className="cir-label cir-label--batt">
-              {f(u, 1)} V
-            </text>
-          </g>
-          {/* switch on the bottom wire */}
-          <g className={`cir-switch${closed ? ' is-closed' : ''}`} transform={`translate(${(LEFT + 330) / 2 + 60} ${BOT})`} onClick={() => (setClosed((c) => !c), sfx.lock())} role="button" aria-label={closed ? L(S.switchOff) : L(S.switchOn)}>
-            <rect x={-50} y={-50} width={100} height={70} className="cir-hit" />
-            <rect x={-30} y={-3} width={60} height={6} className="cir-gap" />
-            <circle cx={-28} cy={0} r={5} className="cir-node" />
-            <circle cx={28} cy={0} r={5} className="cir-node" />
-            <line x1={-28} y1={0} x2={28} y2={0} className="cir-lever" />
-            <text y={-22} textAnchor="middle" className="cir-label">
-              K
-            </text>
-          </g>
-          {/* ammeter on the left of the top wire */}
-          <g className="cir-meter" transform={`translate(${LEFT + 110} ${TOP})`}>
-            <circle r={24} />
-            <text y={8} textAnchor="middle">
-              A
-            </text>
-            <text y={-34} textAnchor="middle" className="cir-reading">
-              {f(final.i)} A
-            </text>
-          </g>
-          {loads.map((_, i) => drawLoad(i))}
-        </svg>
+        {view === '3d' ? (
+          <CircuitScene3D
+            parts={loads.map((l, i) => ({ kind: l.kind, label: `${name(i)} · ${f(l.r)} Ω`, glow: l.kind === 'bulb' ? Math.min(1, final.parts[i].p / BULB_P) : 0, burnt: burnt[i] }))}
+            places={geo.loads}
+            wires={geo.wires.map((w) => ({ pts: w.pts, current: wireCurrent(w.branch) }))}
+            closed={closed}
+            cells={Math.max(1, Math.round(u / 1.5))}
+            uLabel={`${f(u, 1)} V`}
+            amps={final.i}
+            ampLabel={`${f(final.i)} A`}
+            sel={Math.min(sel, n - 1)}
+            volts={final.parts[Math.min(sel, n - 1)]?.u ?? 0}
+            voltLabel={`${f(final.parts[Math.min(sel, n - 1)]?.u ?? 0)} V`}
+            onSelect={setSel}
+            onToggle={() => (setClosed((c) => !c), sfx.lock())}
+            label={`I = ${f(final.i)} A`}
+            fallback={null}
+          />
+        ) : (
+          <svg className="cir-svg" viewBox="0 0 1000 520" role="img" aria-label={`I = ${f(final.i)} A`}>
+            {geo.wires.map((w, k) => (
+              <path key={k} d={pathOf(w.pts)} className="cir-wire" />
+            ))}
+            {/* current dots: speed grows with the current */}
+            {closed &&
+              geo.wires.map((w, k) => {
+                const cur = wireCurrent(w.branch)
+                if (cur <= 1e-6) return null
+                const len = w.pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - w.pts[i][0], p[1] - w.pts[i][1]), 0)
+                const dur = Math.max(0.6, len / (60 + cur * 220))
+                const count = Math.max(2, Math.round(len / 70))
+                return Array.from({ length: count }, (_, j) => (
+                  <circle key={`${k}-${j}`} r={4.5} className="cir-dot">
+                    <animateMotion dur={`${dur}s`} repeatCount="indefinite" begin={`${(-dur * j) / count}s`} path={pathOf(w.pts)} />
+                  </circle>
+                ))
+              })}
+            {/* battery */}
+            <g className="cir-battery" transform={`translate(${LEFT} ${MID})`}>
+              <line x1={-34} y1={-12} x2={34} y2={-12} className="cir-batt-long" />
+              <line x1={-18} y1={12} x2={18} y2={12} className="cir-batt-short" />
+              <line x1={0} y1={-40} x2={0} y2={-12} className="cir-wire" />
+              <line x1={0} y1={12} x2={0} y2={40} className="cir-wire" />
+              <text x={-44} y={-18} textAnchor="end" className="cir-label">
+                +
+              </text>
+              <text x={-44} y={30} textAnchor="end" className="cir-label">
+                −
+              </text>
+              <text x={44} y={6} className="cir-label cir-label--batt">
+                {f(u, 1)} V
+              </text>
+            </g>
+            {/* switch on the bottom wire */}
+            <g className={`cir-switch${closed ? ' is-closed' : ''}`} transform={`translate(${(LEFT + 330) / 2 + 60} ${BOT})`} onClick={() => (setClosed((c) => !c), sfx.lock())} role="button" aria-label={closed ? L(S.switchOff) : L(S.switchOn)}>
+              <rect x={-50} y={-50} width={100} height={70} className="cir-hit" />
+              <rect x={-30} y={-3} width={60} height={6} className="cir-gap" />
+              <circle cx={-28} cy={0} r={5} className="cir-node" />
+              <circle cx={28} cy={0} r={5} className="cir-node" />
+              <line x1={-28} y1={0} x2={28} y2={0} className="cir-lever" />
+              <text y={-22} textAnchor="middle" className="cir-label">
+                K
+              </text>
+            </g>
+            {/* ammeter on the left of the top wire */}
+            <g className="cir-meter" transform={`translate(${LEFT + 110} ${TOP})`}>
+              <circle r={24} />
+              <text y={8} textAnchor="middle">
+                A
+              </text>
+              <text y={-34} textAnchor="middle" className="cir-reading">
+                {f(final.i)} A
+              </text>
+            </g>
+            {loads.map((_, i) => drawLoad(i))}
+          </svg>
+        )}
 
         <aside className="cir-side">
           <div className="cir-volt">

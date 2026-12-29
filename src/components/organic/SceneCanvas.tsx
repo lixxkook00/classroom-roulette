@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { useLabAssets, type LabAssets } from '../../lab3d/assets'
+import { makeStage, type Stage } from '../../lab3d/stage'
 import type { Phase, Scene } from '../../data/organic'
 import { prefersReducedMotion } from '../../util'
 import { clamp, disposeTree, dotTexture, easeOut, lerp, rnd, textSprite, useThree, type ThreeCtx } from './three/common'
@@ -152,6 +154,8 @@ const flameMaterial = () => {
 }
 
 class FlameSystem {
+  /** Brightness of every flame on this canvas (lower under the bloom glow, so flames keep their colour). */
+  static gain = 1
   mesh: THREE.InstancedMesh
   light: THREE.PointLight
   private p: { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; r: number }[] = []
@@ -238,6 +242,7 @@ class FlameSystem {
       n++
     }
     this.p = this.p.filter((q1) => q1.life < q1.max)
+    if (FlameSystem.gain !== 1) for (let i = 0; i < n; i++) alp[i] *= FlameSystem.gain
     this.mesh.count = n
     this.mesh.instanceMatrix.needsUpdate = true
     this.colors.needsUpdate = true
@@ -372,7 +377,34 @@ function commonLighting(scene: THREE.Scene) {
   scene.add(disc)
 }
 
+/** The lab stage of the canvas being built (Blender equipment when available). */
+let STAGE: Stage | null = null
+
+/** A piece of Blender-made equipment, or null when the kit isn't loaded. */
+const kitPart = (name: string) => (STAGE?.rich ? STAGE.part(name) : null)
+
 function spiritLamp(k = 1) {
+  const rich = kitPart('lamp')
+  if (rich) {
+    const g = new THREE.Group()
+    g.add(rich)
+    // methylated spirit inside the glass body
+    const liquid = new THREE.Mesh(
+      lathe([
+        [0, 0.17],
+        [2.12, 0.17],
+        [2.18, 0.42],
+        [2.14, 1.0],
+        [0, 1.0],
+      ]),
+      liquidMat('rgba(127, 200, 232, 0.45)'),
+    )
+    liquid.renderOrder = 2
+    g.add(liquid)
+    g.scale.setScalar(k)
+    g.userData.wickTop = 3.95 * k
+    return g
+  }
   const g = new THREE.Group()
   const body = new THREE.Mesh(
     lathe([
@@ -417,6 +449,11 @@ function spiritLamp(k = 1) {
 
 /** A laboratory gas burner: heavy base, steel tube, gas inlet. */
 function gasBurner() {
+  const rich = kitPart('burner')
+  if (rich) {
+    rich.userData.top = 4.1
+    return rich
+  }
   const g = new THREE.Group()
   const steel = new THREE.MeshStandardMaterial({ color: 0x9aa3a8, metalness: 0.85, roughness: 0.3 })
   const dark = new THREE.MeshStandardMaterial({ color: 0x3c4448, metalness: 0.6, roughness: 0.45 })
@@ -443,11 +480,20 @@ function buildTube(ctx: ThreeCtx, scene: Extract<Scene, { kind: 'tube' }>, reduc
   const group = new THREE.Group()
   S.add(group)
   const { liquid: lq, solid, drops, paper } = scene
-  const lift = scene.heat ? 2.6 : 0
+  const richRack = !scene.heat ? kitPart('rack') : null
+  // in the wooden rack the tube stands on the rack's base board
+  const lift = scene.heat ? 2.6 : richRack ? 0.41 : 0
   const LEVEL = 3.6
+  if (richRack) group.add(richRack)
 
   // stand + clamp when the tube is heated
-  if (scene.heat) {
+  const richStand = scene.heat ? kitPart('stand') : null
+  if (richStand) {
+    richStand.position.set(-3.2, 0, 0)
+    const clamp = kitPart('clamp')!
+    clamp.position.set(-3.2, lift + 6.6, 0)
+    group.add(richStand, clamp)
+  } else if (scene.heat) {
     const steel = new THREE.MeshStandardMaterial({ color: 0x8c949a, metalness: 0.9, roughness: 0.35 })
     const base = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.25, 2.2), steel)
     base.position.set(-3.2, 0.125, 0)
@@ -467,10 +513,14 @@ function buildTube(ctx: ThreeCtx, scene: Extract<Scene, { kind: 'tube' }>, reduc
   const tube = new THREE.Group()
   tube.position.y = lift
   group.add(tube)
-  const glass = new THREE.Mesh(tubeGeometry(), glassMat())
-  glass.renderOrder = 3
-  glass.castShadow = true
-  tube.add(glass)
+  const richTube = kitPart('tube')
+  if (richTube) tube.add(richTube)
+  else {
+    const glass = new THREE.Mesh(tubeGeometry(), glassMat())
+    glass.renderOrder = 3
+    glass.castShadow = true
+    tube.add(glass)
+  }
   const liquidM = liquidMat(lq.color)
   const liquid = new THREE.Mesh(tubeLiquidGeometry(LEVEL), liquidM)
   liquid.renderOrder = 2
@@ -541,7 +591,17 @@ function buildTube(ctx: ThreeCtx, scene: Extract<Scene, { kind: 'tube' }>, reduc
   // dropper
   const dropMeshes: THREE.Mesh[] = []
   let dropLabel: THREE.Sprite | null = null
-  if (drops) {
+  const richDropper = drops ? kitPart('dropper') : null
+  if (drops && richDropper) {
+    richDropper.position.set(0, lift + 8.4, 0)
+    const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.1, 2.0, 12), liquidMat(drops.color))
+    inner.position.set(0, lift + 9.5, 0)
+    inner.renderOrder = 2
+    group.add(richDropper, inner)
+    dropLabel = textSprite(drops.label, { size: 0.62 })
+    dropLabel.position.set(2.2, lift + 10.6, 0.4)
+    group.add(dropLabel)
+  } else if (drops) {
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.42, 32, 24), new THREE.MeshStandardMaterial({ color: 0xd9433a, roughness: 0.55 }))
     bulb.scale.set(1, 1.25, 1)
     bulb.position.set(0, lift + 11.3, 0)
@@ -807,7 +867,8 @@ function buildBurn(ctx: ThreeCtx, scene: Extract<Scene, { kind: 'burn' }>, reduc
     lbl.position.set(0, 0.6, 2.3)
     group.add(lbl)
   } else {
-    const dish = new THREE.Mesh(
+    const richDish = kitPart('dish')
+    const dish = richDish ?? new THREE.Mesh(
       lathe([
         [0, 0.6],
         [1.3, 0.6],
@@ -823,7 +884,7 @@ function buildBurn(ctx: ThreeCtx, scene: Extract<Scene, { kind: 'burn' }>, reduc
     )
     dish.castShadow = true
     dish.receiveShadow = true
-    const foot = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.3, 0.6, 48), new THREE.MeshPhysicalMaterial({ color: 0xe9e4d8, roughness: 0.3, clearcoat: 0.8 }))
+    const foot = richDish ? new THREE.Group() : new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.3, 0.6, 48), new THREE.MeshPhysicalMaterial({ color: 0xe9e4d8, roughness: 0.3, clearcoat: 0.8 }))
     foot.position.y = 0.3
     foot.castShadow = true
     const pool = new THREE.Mesh(new THREE.CircleGeometry(2.5, 64), liquidMat('rgba(127, 200, 232, 0.5)'))
@@ -918,7 +979,7 @@ function buildFerment(ctx: ThreeCtx, scene: Extract<Scene, { kind: 'ferment' }>,
   const group = new THREE.Group()
   S.add(group)
   const LEVEL = 2.1
-  const glass = new THREE.Mesh(flaskGeometry(), glassMat())
+  const glass = kitPart('flask') ?? new THREE.Mesh(flaskGeometry(), glassMat())
   glass.renderOrder = 3
   glass.castShadow = true
   const liquidM = liquidMat('rgba(127, 200, 232, 0.35)')
@@ -1179,7 +1240,19 @@ function buildChain(ctx: ThreeCtx, scene: Extract<Scene, { kind: 'chain' }>, red
 /* ====================================================================
    Component
    ==================================================================== */
-export function SceneCanvas({ scene, phase, popped }: { scene: Scene; phase: Phase; popped: boolean }) {
+export function SceneCanvas(props: { scene: Scene; phase: Phase; popped: boolean }) {
+  const assets = useLabAssets()
+  // wait for the Blender equipment and the lab room (cached after the first experiment)
+  if (assets === undefined)
+    return (
+      <div className="cv cv--scene cv--loading" aria-hidden="true">
+        <span className="wait-dot" />
+      </div>
+    )
+  return <SceneCanvasInner {...props} assets={assets} />
+}
+
+function SceneCanvasInner({ scene, phase, popped, assets }: { scene: Scene; phase: Phase; popped: boolean; assets: LabAssets | null }) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const cvsRef = useRef<HTMLCanvasElement>(null)
   const props = useRef({ scene, phase, popped })
@@ -1194,9 +1267,14 @@ export function SceneCanvas({ scene, phase, popped }: { scene: Scene; phase: Pha
       const { renderer, scene: S, camera, canvas, perf } = ctx
       // "reduced" also covers low-end devices: fewer particles and bubbles
       const reduced = prefersReducedMotion() || perf.quality === 'low'
-      renderer.shadowMap.enabled = perf.shadows
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap
-      commonLighting(S)
+      const stage = makeStage(ctx, assets, { props: true })
+      if (!stage.rich) {
+        renderer.shadowMap.enabled = perf.shadows
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap
+        commonLighting(S)
+      }
+      STAGE = stage
+      FlameSystem.gain = stage.rich ? (stage.hq ? 0.45 : 0.8) : 1
       const sc = props.current.scene
       const rig =
         sc.kind === 'burn'
@@ -1206,11 +1284,13 @@ export function SceneCanvas({ scene, phase, popped }: { scene: Scene; phase: Pha
             : sc.kind === 'chain'
               ? buildChain(ctx, sc, reduced)
               : buildTube(ctx, sc, reduced)
+      STAGE = null
 
       camera.fov = 30
       camera.updateProjectionMatrix()
       // keep the whole apparatus in view whatever the canvas shape
-      const dir = new THREE.Vector3(0.12, 0.3, 1).normalize()
+      // a lower view when the lab room is behind, so the room shows above the bench
+      const dir = new THREE.Vector3(0.12, stage.rich ? 0.2 : 0.3, 1).normalize()
       const fitCamera = () => {
         const vFov = THREE.MathUtils.degToRad(camera.fov)
         const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect)
@@ -1241,7 +1321,11 @@ export function SceneCanvas({ scene, phase, popped }: { scene: Scene; phase: Pha
       let now = 0
 
       return {
-        resize: () => fitCamera(),
+        resize: (w, h) => {
+          fitCamera()
+          stage.resize(w, h)
+        },
+        render: stage.render,
         update: (dt, t) => {
           now = t
           const p = props.current
@@ -1261,6 +1345,7 @@ export function SceneCanvas({ scene, phase, popped }: { scene: Scene; phase: Pha
         },
         dispose: () => {
           controls.dispose()
+          stage.dispose()
           disposeTree(rig.group)
         },
       }

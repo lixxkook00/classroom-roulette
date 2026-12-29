@@ -3,6 +3,9 @@ import { useI18n } from '../i18n'
 import { useL, type Txt } from '../chem/kit'
 import { LevelSeg } from '../chem/ui'
 import { MEDIA, SPECTRUM, criticalAngle, nOf, refractAngle, type MediumId } from './math'
+import { BoundaryScene3D, PrismScene3D } from './scenes/RefractionScene3D'
+import { usePhysView } from './physView'
+import { ViewToggle } from './ViewToggle'
 
 /*
  * Refraction lab. "Mặt phân cách": a laser hits the boundary between two media; drag the laser to change
@@ -132,6 +135,7 @@ export function RefractionLab() {
   const [prismDeg, setPrismDeg] = useState(48)
   const svgRef = useRef<SVGSVGElement>(null)
   const dragging = useRef(false)
+  const [view, setView] = usePhysView()
   const f = (x: number, d = 1) => new Intl.NumberFormat(locale, { maximumFractionDigits: d }).format(x)
 
   const n1 = nOf(top)
@@ -214,68 +218,93 @@ export function RefractionLab() {
             </label>
           </>
         )}
+        <ViewToggle view={view} onChange={setView} />
       </div>
 
       <div className="refr-main">
-        <svg ref={svgRef} className="refr-svg" viewBox={`0 0 ${W} ${H}`} onPointerMove={onMove} onPointerUp={() => (dragging.current = false)} onPointerLeave={() => (dragging.current = false)} role="img" aria-label={mode === 'boundary' ? `i = ${iDeg}°, r = ${r === null ? '—' : f(r)}°` : L(S.prism)}>
-          <defs>
-            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-              <feGaussianBlur stdDeviation="3" result="b" />
-              <feMerge>
-                <feMergeNode in="b" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          </defs>
-          {mode === 'boundary' ? (
-            <>
-              <rect x={0} y={0} width={W} height={CY} className={`refr-medium refr-medium--${top}`} />
-              <rect x={0} y={CY} width={W} height={H - CY} className={`refr-medium refr-medium--${bottom}`} />
-              <text className="refr-mlabel" x={24} y={40}>
-                {L(S.medium[top])} · n₁ = {f(n1, 2)}
-              </text>
-              <text className="refr-mlabel" x={24} y={H - 24}>
-                {L(S.medium[bottom])} · n₂ = {f(n2, 2)}
-              </text>
-              <line className="refr-boundary" x1={0} y1={CY} x2={W} y2={CY} />
-              <line className="refr-normal" x1={CX} y1={CY - R - 20} x2={CX} y2={CY + R + 20} />
-              <text className="refr-nlabel" x={CX + 8} y={CY - R - 6}>
-                {L(S.normal)}
-              </text>
-              <line className="refr-ray" x1={src[0]} y1={src[1]} x2={CX} y2={CY} filter="url(#glow)" />
-              <line className="refr-ray refr-ray--refl" x1={CX} y1={CY} x2={refl[0]} y2={refl[1]} style={{ opacity: reflOpacity }} filter="url(#glow)" />
-              {refr && <line key={`${top}${bottom}`} className="refr-ray refr-ray--out" x1={CX} y1={CY} x2={refr[0]} y2={refr[1]} filter="url(#glow)" />}
-              {iDeg > 2 && <path className="refr-arc" d={arc(-iDeg, 0, 70, false)} />}
-              {iDeg > 2 && (
-                <text className="refr-alabel" x={CX - 40 * Math.sin(rad(iDeg / 2)) - 18} y={CY - 92 * Math.cos(rad(iDeg / 2))}>
-                  i
-                </text>
-              )}
-              {refr && r !== null && r > 2 && <path className="refr-arc refr-arc--r" d={arc(0, r, 70, true)} />}
-              {refr && r !== null && r > 2 && (
-                <text className="refr-alabel refr-alabel--r" x={CX + 40 * Math.sin(rad(r / 2)) + 8} y={CY + 100 * Math.cos(rad(r / 2))}>
-                  r
-                </text>
-              )}
-              <g className="refr-laser" transform={`translate(${src[0]} ${src[1]}) rotate(${-iDeg + 90 + 0})`} onPointerDown={(e) => { dragging.current = true; (e.target as Element).setPointerCapture?.(e.pointerId) }}>
-                <rect x={-44} y={-14} width={56} height={28} rx={6} />
-                <circle cx={12} cy={0} r={5} className="refr-laser__dot" />
-                <circle cx={-16} cy={0} r={34} className="refr-laser__hit" />
-              </g>
-            </>
+        {view === '3d' ? (
+          mode === 'boundary' ? (
+            <BoundaryScene3D
+              top={top}
+              bottom={bottom}
+              iDeg={iDeg}
+              rDeg={r}
+              reflOpacity={reflOpacity}
+              onAngle={setIDeg}
+              labels={{
+                top: `${L(S.medium[top])} · n₁ = ${f(n1, 2)}`,
+                bottom: `${L(S.medium[bottom])} · n₂ = ${f(n2, 2)}`,
+                normal: L(S.normal),
+                i: `i = ${iDeg}°`,
+                r: r === null ? '' : `r = ${f(r)}°`,
+              }}
+              label={`i = ${iDeg}°, r = ${r === null ? '—' : f(r)}°`}
+              fallback={null}
+            />
           ) : (
-            <>
-              <polygon className="refr-prism" points={`${PA.join(',')} ${PB.join(',')} ${PC.join(',')}`} />
-              {prismRays.map((ray, k) => (
-                <g key={ray.id} className="refr-spec" style={{ animationDelay: `${k * 0.05}s` }}>
-                  {k === 0 && <line className="refr-ray refr-ray--white" x1={ray.pts[0][0]} y1={ray.pts[0][1]} x2={ray.pts[1][0]} y2={ray.pts[1][1]} style={{ stroke: white ? '#fff' : ray.color }} filter="url(#glow)" />}
-                  {ray.pts[2] && <line className="refr-ray refr-ray--inside" x1={ray.pts[1][0]} y1={ray.pts[1][1]} x2={ray.pts[2][0]} y2={ray.pts[2][1]} style={{ stroke: ray.color }} />}
-                  {ray.out && ray.pts[2] && <line className="refr-ray refr-ray--spec" x1={ray.pts[2][0]} y1={ray.pts[2][1]} x2={ray.out[0]} y2={ray.out[1]} style={{ stroke: ray.color }} filter="url(#glow)" />}
+            <PrismScene3D rays={prismRays.map((x) => ({ color: x.color, pts: x.pts, out: x.out }))} white={white} label={L(S.prism)} fallback={null} />
+          )
+        ) : (
+          <svg ref={svgRef} className="refr-svg" viewBox={`0 0 ${W} ${H}`} onPointerMove={onMove} onPointerUp={() => (dragging.current = false)} onPointerLeave={() => (dragging.current = false)} role="img" aria-label={mode === 'boundary' ? `i = ${iDeg}°, r = ${r === null ? '—' : f(r)}°` : L(S.prism)}>
+            <defs>
+              <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="3" result="b" />
+                <feMerge>
+                  <feMergeNode in="b" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+            {mode === 'boundary' ? (
+              <>
+                <rect x={0} y={0} width={W} height={CY} className={`refr-medium refr-medium--${top}`} />
+                <rect x={0} y={CY} width={W} height={H - CY} className={`refr-medium refr-medium--${bottom}`} />
+                <text className="refr-mlabel" x={24} y={40}>
+                  {L(S.medium[top])} · n₁ = {f(n1, 2)}
+                </text>
+                <text className="refr-mlabel" x={24} y={H - 24}>
+                  {L(S.medium[bottom])} · n₂ = {f(n2, 2)}
+                </text>
+                <line className="refr-boundary" x1={0} y1={CY} x2={W} y2={CY} />
+                <line className="refr-normal" x1={CX} y1={CY - R - 20} x2={CX} y2={CY + R + 20} />
+                <text className="refr-nlabel" x={CX + 8} y={CY - R - 6}>
+                  {L(S.normal)}
+                </text>
+                <line className="refr-ray" x1={src[0]} y1={src[1]} x2={CX} y2={CY} filter="url(#glow)" />
+                <line className="refr-ray refr-ray--refl" x1={CX} y1={CY} x2={refl[0]} y2={refl[1]} style={{ opacity: reflOpacity }} filter="url(#glow)" />
+                {refr && <line key={`${top}${bottom}`} className="refr-ray refr-ray--out" x1={CX} y1={CY} x2={refr[0]} y2={refr[1]} filter="url(#glow)" />}
+                {iDeg > 2 && <path className="refr-arc" d={arc(-iDeg, 0, 70, false)} />}
+                {iDeg > 2 && (
+                  <text className="refr-alabel" x={CX - 40 * Math.sin(rad(iDeg / 2)) - 18} y={CY - 92 * Math.cos(rad(iDeg / 2))}>
+                    i
+                  </text>
+                )}
+                {refr && r !== null && r > 2 && <path className="refr-arc refr-arc--r" d={arc(0, r, 70, true)} />}
+                {refr && r !== null && r > 2 && (
+                  <text className="refr-alabel refr-alabel--r" x={CX + 40 * Math.sin(rad(r / 2)) + 8} y={CY + 100 * Math.cos(rad(r / 2))}>
+                    r
+                  </text>
+                )}
+                <g className="refr-laser" transform={`translate(${src[0]} ${src[1]}) rotate(${-iDeg + 90 + 0})`} onPointerDown={(e) => { dragging.current = true; (e.target as Element).setPointerCapture?.(e.pointerId) }}>
+                  <rect x={-44} y={-14} width={56} height={28} rx={6} />
+                  <circle cx={12} cy={0} r={5} className="refr-laser__dot" />
+                  <circle cx={-16} cy={0} r={34} className="refr-laser__hit" />
                 </g>
-              ))}
-            </>
-          )}
-        </svg>
+              </>
+            ) : (
+              <>
+                <polygon className="refr-prism" points={`${PA.join(',')} ${PB.join(',')} ${PC.join(',')}`} />
+                {prismRays.map((ray, k) => (
+                  <g key={ray.id} className="refr-spec" style={{ animationDelay: `${k * 0.05}s` }}>
+                    {k === 0 && <line className="refr-ray refr-ray--white" x1={ray.pts[0][0]} y1={ray.pts[0][1]} x2={ray.pts[1][0]} y2={ray.pts[1][1]} style={{ stroke: white ? '#fff' : ray.color }} filter="url(#glow)" />}
+                    {ray.pts[2] && <line className="refr-ray refr-ray--inside" x1={ray.pts[1][0]} y1={ray.pts[1][1]} x2={ray.pts[2][0]} y2={ray.pts[2][1]} style={{ stroke: ray.color }} />}
+                    {ray.out && ray.pts[2] && <line className="refr-ray refr-ray--spec" x1={ray.pts[2][0]} y1={ray.pts[2][1]} x2={ray.out[0]} y2={ray.out[1]} style={{ stroke: ray.color }} filter="url(#glow)" />}
+                  </g>
+                ))}
+              </>
+            )}
+          </svg>
+        )}
 
         <aside className="refr-side">
           {mode === 'boundary' ? (

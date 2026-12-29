@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 
 import { useI18n } from '../i18n'
 import { useL, type Txt } from '../chem/kit'
 import { G, energies } from './math'
+import { EnergyScene3D } from './scenes/EnergyScene3D'
+import { usePhysView } from './physView'
+import { ViewToggle } from './ViewToggle'
 
 /*
  * Energy half-pipe: a ball rolls in a U-shaped track h = A·s² (8 m wide, 4 m deep at the rims).
@@ -47,6 +50,7 @@ export function EnergyLab() {
   const [state, setState] = useState({ s: -3.2, v: 0, heat: 0 })
   const svgRef = useRef<SVGSVGElement>(null)
   const dragging = useRef(false)
+  const [view, setView] = usePhysView()
   const f = (x: number, d = 1) => new Intl.NumberFormat(locale, { maximumFractionDigits: d }).format(x)
 
   // Physics step: integrate along the track in small sub-steps.
@@ -140,40 +144,58 @@ export function EnergyLab() {
         <label className="phys-check">
           <input type="checkbox" checked={friction} onChange={(ev) => (setFriction(ev.target.checked), reset())} /> {L(S.friction)}
         </label>
+        <ViewToggle view={view} onChange={setView} />
       </div>
 
       <div className="nrg-main">
-        <svg ref={svgRef} className="nrg-svg" viewBox="0 0 860 520" onPointerMove={onMove} onPointerUp={() => (dragging.current = false)} onPointerLeave={() => (dragging.current = false)} role="img" aria-label={`h = ${f(hOf(state.s))} m, v = ${f(Math.abs(state.v))} m/s`}>
-          {[1, 2, 3, 4].map((h) => (
-            <g key={h} className="nrg-grid">
-              <line x1={20} y1={ORIGIN[1] - h * PX} x2={840} y2={ORIGIN[1] - h * PX} />
-              <text x={24} y={ORIGIN[1] - h * PX - 6}>
-                {h} m
-              </text>
-            </g>
-          ))}
-          <path className="nrg-track" d={track.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join(' ')} />
-          <line className="nrg-hline" x1={ball[0]} y1={ball[1]} x2={ball[0]} y2={ORIGIN[1]} />
-          <text className="nrg-hlabel" x={ball[0] + 8} y={(ball[1] + ORIGIN[1]) / 2}>
-            h = {f(hOf(state.s), 2)} m
-          </text>
-          <g
-            className={`nrg-ball${running ? '' : ' is-grab'}`}
-            onPointerDown={(ev) => {
-              if (running) return
-              dragging.current = true
-              ;(ev.target as Element).setPointerCapture?.(ev.pointerId)
+        {view === '3d' ? (
+          <EnergyScene3D
+            s={state.s}
+            running={running}
+            a={A}
+            sMax={S_MAX}
+            onDrag={(s) => {
+              setStart(s)
+              setState({ s, v: 0, heat: 0 })
             }}
-          >
-            <circle cx={ball[0]} cy={ball[1] - 18} r={34} className="nrg-ball__hit" />
-            <circle cx={ball[0]} cy={ball[1] - 18} r={18} className="nrg-ball__body" />
-          </g>
-          {!running && state.v === 0 && (
-            <text className="nrg-hint" x={430} y={60} textAnchor="middle">
-              {L(S.drag)}
+            hLabel={`h = ${f(hOf(state.s), 2)} m`}
+            hint={!running && state.v === 0 ? L(S.drag) : null}
+            label={`h = ${f(hOf(state.s))} m, v = ${f(Math.abs(state.v))} m/s`}
+            fallback={null}
+          />
+        ) : (
+          <svg ref={svgRef} className="nrg-svg" viewBox="0 0 860 520" onPointerMove={onMove} onPointerUp={() => (dragging.current = false)} onPointerLeave={() => (dragging.current = false)} role="img" aria-label={`h = ${f(hOf(state.s))} m, v = ${f(Math.abs(state.v))} m/s`}>
+            {[1, 2, 3, 4].map((h) => (
+              <g key={h} className="nrg-grid">
+                <line x1={20} y1={ORIGIN[1] - h * PX} x2={840} y2={ORIGIN[1] - h * PX} />
+                <text x={24} y={ORIGIN[1] - h * PX - 6}>
+                  {h} m
+                </text>
+              </g>
+            ))}
+            <path className="nrg-track" d={track.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join(' ')} />
+            <line className="nrg-hline" x1={ball[0]} y1={ball[1]} x2={ball[0]} y2={ORIGIN[1]} />
+            <text className="nrg-hlabel" x={ball[0] + 8} y={(ball[1] + ORIGIN[1]) / 2}>
+              h = {f(hOf(state.s), 2)} m
             </text>
-          )}
-        </svg>
+            <g
+              className={`nrg-ball${running ? '' : ' is-grab'}`}
+              onPointerDown={(ev) => {
+                if (running) return
+                dragging.current = true
+                ;(ev.target as Element).setPointerCapture?.(ev.pointerId)
+              }}
+            >
+              <circle cx={ball[0]} cy={ball[1] - 18} r={34} className="nrg-ball__hit" />
+              <circle cx={ball[0]} cy={ball[1] - 18} r={18} className="nrg-ball__body" />
+            </g>
+            {!running && state.v === 0 && (
+              <text className="nrg-hint" x={430} y={60} textAnchor="middle">
+                {L(S.drag)}
+              </text>
+            )}
+          </svg>
+        )}
 
         <aside className="nrg-side">
           <div className="nrg-bars">

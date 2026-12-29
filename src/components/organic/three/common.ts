@@ -57,7 +57,7 @@ export function textTexture(text: string, color = CHALK, bg?: string): { tex: TH
   const px = 96
   ctx.font = `${px}px ${HAND}`
   const label = formatFormulas(text)
-  const w = Math.ceil(ctx.measureText(label).width) + 40
+  const w = Math.ceil(ctx.measureText(label).width) + 56
   const h = px * 1.5
   canvas.width = w
   canvas.height = h
@@ -70,6 +70,13 @@ export function textTexture(text: string, color = CHALK, bg?: string): { tex: TH
   ctx.font = `${px}px ${HAND}`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
+  if (!bg) {
+    // dark outline so labels read over the bright lab room as well as on the chalkboard
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = 16
+    ctx.strokeStyle = 'rgba(16, 30, 24, 0.82)'
+    ctx.strokeText(label, w / 2, h / 2 + 4)
+  }
   ctx.fillStyle = color
   ctx.fillText(label, w / 2, h / 2 + 4)
   const tex = new THREE.CanvasTexture(canvas)
@@ -82,8 +89,10 @@ export function textTexture(text: string, color = CHALK, bg?: string): { tex: TH
 
 export function textSprite(text: string, { color = CHALK, size = 0.6, bg }: TextSpriteOptions = {}): THREE.Sprite {
   const { tex, aspect } = textTexture(text, color, bg)
-  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })
+  // labels stay readable in front of glassware and stands
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false })
   const s = new THREE.Sprite(mat)
+  s.renderOrder = 20
   s.scale.set(size * aspect, size, 1)
   s.userData.aspect = aspect
   return s
@@ -140,6 +149,8 @@ export interface ThreeApp {
   /** Called every frame; return false to skip rendering this frame. */
   update: (dt: number, t: number) => boolean | void
   resize?: (w: number, h: number) => void
+  /** Draws the frame (e.g. through a post-processing composer); default renderer.render(scene, camera). */
+  render?: () => void
   dispose?: () => void
 }
 
@@ -231,7 +242,10 @@ export function useThree(wrapRef: RefObject<HTMLDivElement | null>, canvasRef: R
       acc = 0
       t += dt
       const t0 = performance.now()
-      if (app.update(dt, t) !== false) renderer.render(scene, camera)
+      if (app.update(dt, t) !== false) {
+        if (app.render) app.render()
+        else renderer.render(scene, camera)
+      }
       const cost = performance.now() - t0
       if (perf.quality === 'high') {
         warm += dt

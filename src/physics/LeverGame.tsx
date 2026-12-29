@@ -3,6 +3,9 @@ import { useI18n } from '../i18n'
 import { COMMON, pick, useL, sfx, useScore, type Txt } from '../chem/kit'
 import { LevelSeg, ScoreChip, Verdict } from '../chem/ui'
 import { netMoment } from './math'
+import { LeverScene3D } from './scenes/LeverScene3D'
+import { usePhysView } from './physView'
+import { ViewToggle } from './ViewToggle'
 
 /*
  * Balance the seesaw: pegs every 10 cm on each side of the pivot. The left side is set; place weights
@@ -75,6 +78,7 @@ export function LeverGame() {
   const [right, setRight] = useState<W[]>([])
   const [kg, setKg] = useState<number>(puzzle.tray[0])
   const [solved, setSolved] = useState(false)
+  const [view, setView] = usePhysView()
   const f = (x: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(x)
 
   const all = [...(level === 0 ? [] : puzzle.left), ...right]
@@ -128,54 +132,69 @@ export function LeverGame() {
           ]}
         />
         <p className="cx-intro">{level === 0 ? L(S.freeHint) : L(S.intro)}</p>
+        <ViewToggle view={view} onChange={setView} />
         <ScoreChip label={L(COMMON.score)} points={score.points} streak={score.streak} />
       </div>
 
       <div className="lev-main">
-        <svg className="lev-svg" viewBox="0 0 1000 420" role="img" aria-label={`${L(S.left)} ${f(mLeft)} N·m, ${L(S.right)} ${f(mRight)} N·m`}>
-          <path className="lev-pivot" d={`M${PIVOT[0]} ${PIVOT[1] - 40} L${PIVOT[0] - 46} ${PIVOT[1] + 50} L${PIVOT[0] + 46} ${PIVOT[1] + 50} Z`} />
-          <line className="lev-ground" x1={120} y1={PIVOT[1] + 52} x2={880} y2={PIVOT[1] + 52} />
-          <g className={`lev-beam${balanced ? ' is-balanced' : ''}`} style={{ transform: `rotate(${tilt}deg)`, transformOrigin: `${PIVOT[0]}px ${PIVOT[1] - 40}px` }}>
-            <rect x={PIVOT[0] - (PEGS + 0.6) * STEP_PX} y={PIVOT[1] - 50} width={(PEGS + 0.6) * 2 * STEP_PX} height={20} rx={6} />
-            {Array.from({ length: PEGS * 2 + 1 }, (_, k) => k - PEGS).map((pos) =>
-              pos === 0 ? null : (
-                <g key={pos} className={`lev-peg${level !== 0 && pos < 0 ? ' is-locked' : ''}`} onClick={() => place(pos)} role="button" aria-label={`${pos < 0 ? '←' : '→'} ${Math.abs(pos) * 10} cm`}>
-                  <rect x={PIVOT[0] + pos * STEP_PX - 30} y={PIVOT[1] - 250} width={60} height={230} className="lev-peg__hit" />
-                  <circle cx={PIVOT[0] + pos * STEP_PX} cy={PIVOT[1] - 40} r={5} />
-                  <text x={PIVOT[0] + pos * STEP_PX} y={PIVOT[1] - 8} textAnchor="middle" className="lev-peg__num">
-                    {Math.abs(pos)}
-                  </text>
-                </g>
-              ),
-            )}
-            {Array.from({ length: PEGS * 2 + 1 }, (_, k) => k - PEGS).map((pos) => {
-              const stack = all.filter((w) => w.pos === pos)
-              let y = PIVOT[1] - 50
-              return stack.map((w) => {
-                const h = 22 + w.kg * 6
-                y -= h + 2
-                const isLeft = level !== 0 && puzzle.left.some((l) => l.id === w.id)
-                return (
-                  <g key={w.id} className={`lev-weight${isLeft ? ' is-fixed' : ''}`} style={{ pointerEvents: 'none' }}>
-                    <rect x={PIVOT[0] + pos * STEP_PX - 26} y={y} width={52} height={h} rx={5} />
-                    <text x={PIVOT[0] + pos * STEP_PX} y={y + h / 2 + 6} textAnchor="middle">
-                      {w.kg} kg
+        {view === '3d' ? (
+          <LeverScene3D
+            weights={all.map((w) => ({ ...w, fixed: level !== 0 && puzzle.left.some((l) => l.id === w.id) }))}
+            tilt={tilt}
+            balanced={balanced}
+            locked={(pos) => solved || (level !== 0 && pos < 0)}
+            selectedKg={kg}
+            onPlace={place}
+            labels={{ left: `${L(S.left)}: ${f(mLeft)} N·m`, right: `${L(S.right)}: ${f(mRight)} N·m` }}
+            label={`${L(S.left)} ${f(mLeft)} N·m, ${L(S.right)} ${f(mRight)} N·m`}
+            fallback={null}
+          />
+        ) : (
+          <svg className="lev-svg" viewBox="0 0 1000 420" role="img" aria-label={`${L(S.left)} ${f(mLeft)} N·m, ${L(S.right)} ${f(mRight)} N·m`}>
+            <path className="lev-pivot" d={`M${PIVOT[0]} ${PIVOT[1] - 40} L${PIVOT[0] - 46} ${PIVOT[1] + 50} L${PIVOT[0] + 46} ${PIVOT[1] + 50} Z`} />
+            <line className="lev-ground" x1={120} y1={PIVOT[1] + 52} x2={880} y2={PIVOT[1] + 52} />
+            <g className={`lev-beam${balanced ? ' is-balanced' : ''}`} style={{ transform: `rotate(${tilt}deg)`, transformOrigin: `${PIVOT[0]}px ${PIVOT[1] - 40}px` }}>
+              <rect x={PIVOT[0] - (PEGS + 0.6) * STEP_PX} y={PIVOT[1] - 50} width={(PEGS + 0.6) * 2 * STEP_PX} height={20} rx={6} />
+              {Array.from({ length: PEGS * 2 + 1 }, (_, k) => k - PEGS).map((pos) =>
+                pos === 0 ? null : (
+                  <g key={pos} className={`lev-peg${level !== 0 && pos < 0 ? ' is-locked' : ''}`} onClick={() => place(pos)} role="button" aria-label={`${pos < 0 ? '←' : '→'} ${Math.abs(pos) * 10} cm`}>
+                    <rect x={PIVOT[0] + pos * STEP_PX - 30} y={PIVOT[1] - 250} width={60} height={230} className="lev-peg__hit" />
+                    <circle cx={PIVOT[0] + pos * STEP_PX} cy={PIVOT[1] - 40} r={5} />
+                    <text x={PIVOT[0] + pos * STEP_PX} y={PIVOT[1] - 8} textAnchor="middle" className="lev-peg__num">
+                      {Math.abs(pos)}
                     </text>
                   </g>
-                )
-              })
-            })}
-          </g>
-          <text className="lev-m" x={150} y={60}>
-            {L(S.left)}: {f(mLeft)} N·m
-          </text>
-          <text className="lev-m" x={850} y={60} textAnchor="end">
-            {L(S.right)}: {f(mRight)} N·m
-          </text>
-          <text className="lev-unit" x={500} y={PIVOT[1] + 80} textAnchor="middle">
-            × 10 cm
-          </text>
-        </svg>
+                ),
+              )}
+              {Array.from({ length: PEGS * 2 + 1 }, (_, k) => k - PEGS).map((pos) => {
+                const stack = all.filter((w) => w.pos === pos)
+                let y = PIVOT[1] - 50
+                return stack.map((w) => {
+                  const h = 22 + w.kg * 6
+                  y -= h + 2
+                  const isLeft = level !== 0 && puzzle.left.some((l) => l.id === w.id)
+                  return (
+                    <g key={w.id} className={`lev-weight${isLeft ? ' is-fixed' : ''}`} style={{ pointerEvents: 'none' }}>
+                      <rect x={PIVOT[0] + pos * STEP_PX - 26} y={y} width={52} height={h} rx={5} />
+                      <text x={PIVOT[0] + pos * STEP_PX} y={y + h / 2 + 6} textAnchor="middle">
+                        {w.kg} kg
+                      </text>
+                    </g>
+                  )
+                })
+              })}
+            </g>
+            <text className="lev-m" x={150} y={60}>
+              {L(S.left)}: {f(mLeft)} N·m
+            </text>
+            <text className="lev-m" x={850} y={60} textAnchor="end">
+              {L(S.right)}: {f(mRight)} N·m
+            </text>
+            <text className="lev-unit" x={500} y={PIVOT[1] + 80} textAnchor="middle">
+              × 10 cm
+            </text>
+          </svg>
+        )}
 
         <aside className="lev-side">
           <span className="chalk-label">{L(S.tray)}</span>

@@ -3,6 +3,9 @@ import { useI18n } from '../i18n'
 import { COMMON, useL, sfx, useScore, type Txt } from '../chem/kit'
 import { ScoreChip, Verdict } from '../chem/ui'
 import { LIQUIDS, MATERIALS, forces } from './math'
+import { FloatScene3D } from './scenes/FloatScene3D'
+import { usePhysView } from './physView'
+import { ViewToggle } from './ViewToggle'
 
 /*
  * Sink or float: a 10 cm cube (V = 1000 cm³ = 0.001 m³) of some material dropped into a liquid.
@@ -60,6 +63,7 @@ export function FloatLab() {
   const [guess, setGuess] = useState<Guess | null>(null)
   const [dropped, setDropped] = useState(false)
   const [settled, setSettled] = useState(false)
+  const [view, setView] = usePhysView()
   const timer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
   const f = (x: number, d = 1) => new Intl.NumberFormat(locale, { maximumFractionDigits: d }).format(x)
@@ -117,6 +121,7 @@ export function FloatLab() {
         <p className="cx-intro">
           {L(S.density)} D (kg/m³) · {L(S.weight)} · {L(S.buoy)}
         </p>
+        <ViewToggle view={view} onChange={setView} />
         <ScoreChip label={L(COMMON.score)} points={score.points} streak={score.streak} />
       </div>
       <div className="flt-main">
@@ -146,37 +151,56 @@ export function FloatLab() {
           )}
         </div>
 
-        <svg className="flt-svg" viewBox="0 0 1000 500" role="img" aria-label={`${L(NAMES[matId])} · ${L(NAMES[liqId])}`}>
-          {/* liquid */}
-          <rect x={TANK.x} y={SURFACE} width={TANK.w} height={TANK.y + TANK.h - SURFACE} style={{ fill: liq.color }} className="flt-liquid" />
-          {dropped && <ellipse key={`${matId}${liqId}`} className="flt-splash" cx={cx} cy={SURFACE} rx={80} ry={8} />}
-          <path className="flt-tank" d={`M${TANK.x} ${TANK.y} V${TANK.y + TANK.h} H${TANK.x + TANK.w} V${TANK.y}`} />
-          <text className="flt-liqlabel" x={TANK.x + TANK.w - 14} y={TANK.y + TANK.h - 14} textAnchor="end">
-            {L(NAMES[liqId])} · D = {f(liq.rho, 0)}
-          </text>
-          {/* the cube */}
-          <g className={`flt-cube${dropped ? ' is-dropped' : ''}${settled && fr.floats ? ' is-bobbing' : ''}`} style={{ transform: `translateY(${top}px)`, '--fall': fr.floats ? '1.1s' : `${Math.max(0.6, 1.6 - mat.rho / 15000)}s` } as CSSProperties}>
-            <rect x={cx - SIDE / 2} y={0} width={SIDE} height={SIDE} rx={6} style={{ fill: mat.color }} />
-            <text x={cx - SIDE / 2 + 7} y={19} className="flt-cube__label">
-              {f(mat.rho, 0)}
+        {view === '3d' ? (
+          <FloatScene3D
+            matId={matId}
+            matColor={mat.color}
+            rhoObj={mat.rho}
+            liqId={liqId}
+            liqColor={liq.color}
+            rhoLiq={liq.rho}
+            dropped={dropped}
+            settled={settled}
+            weight={fr.weight}
+            buoyancy={fr.buoyancy}
+            fullBuoyancy={fr.fullBuoyancy}
+            labels={{ p: `P = ${f(fr.weight)} N`, a: `F_A = ${f(fr.buoyancy)} N`, rho: `D = ${f(mat.rho, 0)}`, liquid: `${L(NAMES[liqId])} · D = ${f(liq.rho, 0)}` }}
+            label={`${L(NAMES[matId])} · ${L(NAMES[liqId])}`}
+            fallback={null}
+          />
+        ) : (
+          <svg className="flt-svg" viewBox="0 0 1000 500" role="img" aria-label={`${L(NAMES[matId])} · ${L(NAMES[liqId])}`}>
+            {/* liquid */}
+            <rect x={TANK.x} y={SURFACE} width={TANK.w} height={TANK.y + TANK.h - SURFACE} style={{ fill: liq.color }} className="flt-liquid" />
+            {dropped && <ellipse key={`${matId}${liqId}`} className="flt-splash" cx={cx} cy={SURFACE} rx={80} ry={8} />}
+            <path className="flt-tank" d={`M${TANK.x} ${TANK.y} V${TANK.y + TANK.h} H${TANK.x + TANK.w} V${TANK.y}`} />
+            <text className="flt-liqlabel" x={TANK.x + TANK.w - 14} y={TANK.y + TANK.h - 14} textAnchor="end">
+              {L(NAMES[liqId])} · D = {f(liq.rho, 0)}
             </text>
-          </g>
-          {/* forces once it has settled */}
-          {settled && (
-            <g className="flt-forces">
-              <line className="flt-arrow flt-arrow--p" x1={cx - 18} y1={centre} x2={cx - 18} y2={centre + scale(fr.weight)} />
-              <path className="flt-head flt-head--p" d={`M${cx - 27} ${centre + scale(fr.weight) - 12} L${cx - 18} ${centre + scale(fr.weight)} L${cx - 9} ${centre + scale(fr.weight) - 12}`} />
-              <text className="flt-flabel flt-flabel--p" x={cx - SIDE / 2 - 14} y={centre + scale(fr.weight)} textAnchor="end">
-                P = {f(fr.weight)} N
-              </text>
-              <line className="flt-arrow flt-arrow--a" x1={cx + 18} y1={centre} x2={cx + 18} y2={centre - scale(fr.buoyancy)} />
-              <path className="flt-head flt-head--a" d={`M${cx + 9} ${centre - scale(fr.buoyancy) + 12} L${cx + 18} ${centre - scale(fr.buoyancy)} L${cx + 27} ${centre - scale(fr.buoyancy) + 12}`} />
-              <text className="flt-flabel flt-flabel--a" x={cx + SIDE / 2 + 14} y={centre - scale(fr.buoyancy) + 8}>
-                F_A = {f(fr.buoyancy)} N
+            {/* the cube */}
+            <g className={`flt-cube${dropped ? ' is-dropped' : ''}${settled && fr.floats ? ' is-bobbing' : ''}`} style={{ transform: `translateY(${top}px)`, '--fall': fr.floats ? '1.1s' : `${Math.max(0.6, 1.6 - mat.rho / 15000)}s` } as CSSProperties}>
+              <rect x={cx - SIDE / 2} y={0} width={SIDE} height={SIDE} rx={6} style={{ fill: mat.color }} />
+              <text x={cx - SIDE / 2 + 7} y={19} className="flt-cube__label">
+                {f(mat.rho, 0)}
               </text>
             </g>
-          )}
-        </svg>
+            {/* forces once it has settled */}
+            {settled && (
+              <g className="flt-forces">
+                <line className="flt-arrow flt-arrow--p" x1={cx - 18} y1={centre} x2={cx - 18} y2={centre + scale(fr.weight)} />
+                <path className="flt-head flt-head--p" d={`M${cx - 27} ${centre + scale(fr.weight) - 12} L${cx - 18} ${centre + scale(fr.weight)} L${cx - 9} ${centre + scale(fr.weight) - 12}`} />
+                <text className="flt-flabel flt-flabel--p" x={cx - SIDE / 2 - 14} y={centre + scale(fr.weight)} textAnchor="end">
+                  P = {f(fr.weight)} N
+                </text>
+                <line className="flt-arrow flt-arrow--a" x1={cx + 18} y1={centre} x2={cx + 18} y2={centre - scale(fr.buoyancy)} />
+                <path className="flt-head flt-head--a" d={`M${cx + 9} ${centre - scale(fr.buoyancy) + 12} L${cx + 18} ${centre - scale(fr.buoyancy)} L${cx + 27} ${centre - scale(fr.buoyancy) + 12}`} />
+                <text className="flt-flabel flt-flabel--a" x={cx + SIDE / 2 + 14} y={centre - scale(fr.buoyancy) + 8}>
+                  F_A = {f(fr.buoyancy)} N
+                </text>
+              </g>
+            )}
+          </svg>
+        )}
 
         <aside className="flt-side">
           {settled ? (

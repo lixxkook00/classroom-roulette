@@ -4,6 +4,7 @@ import { COMMON, sfx, useL, type Txt } from './kit'
 import { F, Verdict } from './ui'
 import { fmt } from './formula'
 import { liquidColor, solvePH, type Indicator } from './ph'
+import { PhScene3D } from './PhScene3D'
 import { useI18n } from '../i18n'
 
 /*
@@ -180,31 +181,41 @@ export function PhLab() {
         </div>
 
         <div className="ph-stage">
-          <svg viewBox="0 0 300 320" className="ph-beaker" aria-hidden="true">
-            {/* dropper */}
-            <g className="ph-dropper">
-              <rect x={138} y={0} width={24} height={46} rx={6} />
-              <path d="M144 46 L150 70 L156 46 Z" />
-            </g>
-            <circle key={drops} className="ph-drop" cx={150} cy={74} r={5} style={{ fill: titrant === 'NaOH' ? '#cfe6ff' : '#ffd9cf' }} />
-            {/* liquid */}
-            <path d={`M66 ${liquidTop} L234 ${liquidTop} L234 278 Q234 290 222 290 L78 290 Q66 290 66 278 Z`} style={{ fill: liquidColor(ind, ph), transition: 'fill 0.6s ease, d 0.4s ease' }} />
-            <ellipse cx={150} cy={liquidTop} rx={84} ry={6} style={{ fill: liquidColor(ind, ph), opacity: 0.7 }} />
-            {/* glass */}
-            <path className="ph-glass" d="M60 90 L60 280 Q60 296 76 296 L224 296 Q240 296 240 280 L240 90" />
-            <path className="ph-glass" d="M54 90 L68 90 M232 90 L246 90" />
-            {[20, 40, 60, 80].map((ml) => {
-              const y = 300 - 40 - ((ml - 0) / (START_ML + MAX_ADDED)) * 200 - 0
-              return (
-                <g key={ml} className="ph-mark">
-                  <line x1={226} x2={238} y1={y} y2={y} />
-                  <text x={222} y={y + 4} textAnchor="end">
-                    {ml}
-                  </text>
+          <PhScene3D
+            color={liquidColor(ind, ph)}
+            inFlask={START_ML + total}
+            used={total}
+            drops={drops}
+            titrantColor="rgba(214, 232, 242, 0.35)"
+            label={L(S.added, { v: fmt(total, locale, 2), t: titrant })}
+            fallback={
+              <svg viewBox="0 0 300 320" className="ph-beaker" aria-hidden="true">
+                {/* dropper */}
+                <g className="ph-dropper">
+                  <rect x={138} y={0} width={24} height={46} rx={6} />
+                  <path d="M144 46 L150 70 L156 46 Z" />
                 </g>
-              )
-            })}
-          </svg>
+                <circle key={drops} className="ph-drop" cx={150} cy={74} r={5} style={{ fill: titrant === 'NaOH' ? '#cfe6ff' : '#ffd9cf' }} />
+                {/* liquid */}
+                <path d={`M66 ${liquidTop} L234 ${liquidTop} L234 278 Q234 290 222 290 L78 290 Q66 290 66 278 Z`} style={{ fill: liquidColor(ind, ph), transition: 'fill 0.6s ease, d 0.4s ease' }} />
+                <ellipse cx={150} cy={liquidTop} rx={84} ry={6} style={{ fill: liquidColor(ind, ph), opacity: 0.7 }} />
+                {/* glass */}
+                <path className="ph-glass" d="M60 90 L60 280 Q60 296 76 296 L224 296 Q240 296 240 280 L240 90" />
+                <path className="ph-glass" d="M54 90 L68 90 M232 90 L246 90" />
+                {[20, 40, 60, 80].map((ml) => {
+                  const y = 300 - 40 - ((ml - 0) / (START_ML + MAX_ADDED)) * 200 - 0
+                  return (
+                    <g key={ml} className="ph-mark">
+                      <line x1={226} x2={238} y1={y} y2={y} />
+                      <text x={222} y={y + 4} textAnchor="end">
+                        {ml}
+                      </text>
+                    </g>
+                  )
+                })}
+              </svg>
+            }
+          />
           <p className="muted">{L(S.added, { v: fmt(total, locale, 2), t: total ? (added.NaOH && added.HCl ? 'NaOH/HCl' : added.NaOH ? 'NaOH' : 'HCl') : titrant })}</p>
         </div>
 

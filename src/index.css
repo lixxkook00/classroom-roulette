@@ -2838,6 +2838,23 @@ html[data-nav='question']::view-transition-new(winner-box) { animation: q-in 0.4
 .cv--mol > canvas:active { cursor: grabbing; }
 .cv--mol > canvas:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
 .cv--mini { aspect-ratio: 16 / 9; max-height: 150px; }
+/* 3-D lab benches (Blender assets): a rounded "window" onto the lab room */
+.cv--lab { flex: 1 1 auto; min-height: 260px; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(241, 245, 238, 0.12); }
+.cv--scene:not(.cv--loading), .cv--lab:not(.cv--loading) { background: #2a3530; border-radius: 12px; }
+.cv--loading { display: grid; place-items: center; background: rgba(0, 0, 0, 0.18); border-radius: 12px; }
+.cv-fallback { display: none; }
+.cv--nogl > .cv-fallback { display: block; position: absolute; inset: 0; }
+.cv--nogl > canvas { display: none; }
+.ph-3d { width: 100%; aspect-ratio: 3 / 4; max-height: 60vh; }
+.ph-3d .cv-fallback svg { width: 100%; height: 100%; }
+/* physics labs in 3-D: same footprint as the 2-D drawings they replace */
+.flt-3d, .lev-3d, .nrg-3d, .cir-3d, .lens-3d, .refr-3d, .snd-3d, .sky-3d { width: 100%; flex: 1 1 auto; aspect-ratio: 16 / 9; max-height: 70vh; min-height: 260px; }
+.flt-3d { aspect-ratio: 16 / 11; }
+.cir-3d { aspect-ratio: 16 / 10; }
+.sky-3d-wrap { position: relative; width: 100%; min-width: 0; }
+.sky-inset { position: absolute; top: 10px; right: 10px; width: min(23%, 230px); pointer-events: none; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45)); }
+.sky-inset--moon { width: min(24%, 190px); }
+.view-toggle .seg__btn { white-space: nowrap; }
 
 /* ---- Lesson picker ---- */
 .lab-controls { justify-content: flex-end; }

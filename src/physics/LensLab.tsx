@@ -3,6 +3,9 @@ import { useI18n } from '../i18n'
 import { useL, type Txt } from '../chem/kit'
 import { LevelSeg } from '../chem/ui'
 import { lensImage, type LensKind } from './math'
+import { LensScene3D } from './scenes/LensScene3D'
+import { usePhysView } from './physView'
+import { ViewToggle } from './ViewToggle'
 
 /*
  * Lens lab: drag the object (an arrow) along the axis. The three key rays are drawn from the
@@ -80,6 +83,7 @@ export function LensLab() {
   const [dCm, setDCm] = useState(30)
   const svgRef = useRef<SVGSVGElement>(null)
   const dragging = useRef(false)
+  const [view, setView] = usePhysView()
 
   const f = (kind === 'converging' ? 1 : -1) * fCm
   const img = lensImage(dCm, f, hCm)
@@ -174,6 +178,7 @@ export function LensLab() {
           <span>{L(S.height, { h: hCm })}</span>
           <input type="range" min={2} max={12} step={1} value={hCm} onChange={(e) => setHCm(Number(e.target.value))} />
         </label>
+        <ViewToggle view={view} onChange={setView} />
       </div>
 
       <div className="lens-presets">
@@ -187,72 +192,88 @@ export function LensLab() {
       </div>
 
       <div className="lens-main">
-        <svg
-          ref={svgRef}
-          className="lens-svg"
-          viewBox={`0 0 ${W} ${H}`}
-          onPointerMove={onMove}
-          onPointerUp={() => (dragging.current = false)}
-          onPointerLeave={() => (dragging.current = false)}
-          role="img"
-          aria-label={`${L(kind === 'converging' ? S.converging : S.diverging)}, d = ${n(dCm)} cm`}
-        >
-          <line className="lens-axis" x1={0} y1={AXIS} x2={W} y2={AXIS} />
-          {[F, F2].map((p, i) => (
-            <g key={i} className="lens-focus">
-              <circle cx={p[0]} cy={p[1]} r={5} />
-              <text x={p[0]} y={AXIS + 26} textAnchor="middle">
-                {i === 0 ? 'F' : 'F′'}
-              </text>
-            </g>
-          ))}
-          {kind === 'converging' &&
-            [LX - 2 * fPx, LX + 2 * fPx].map((x, i) => (
-              <g key={i} className="lens-2f">
-                <line x1={x} y1={AXIS - 6} x2={x} y2={AXIS + 6} />
-                <text x={x} y={AXIS + 26} textAnchor="middle">
-                  2f
+        {view === '3d' ? (
+          <LensScene3D
+            converging={kind === 'converging'}
+            fCm={fCm}
+            hCm={hCm}
+            dCm={dCm}
+            img={img}
+            rays={rays}
+            colors={RAY_COLORS}
+            onDrag={setDCm}
+            imageLabel={img.atInfinity ? '' : `${L(img.real ? S.real : S.virtual)}`}
+            label={`${L(kind === 'converging' ? S.converging : S.diverging)}, d = ${n(dCm)} cm`}
+            fallback={null}
+          />
+        ) : (
+          <svg
+            ref={svgRef}
+            className="lens-svg"
+            viewBox={`0 0 ${W} ${H}`}
+            onPointerMove={onMove}
+            onPointerUp={() => (dragging.current = false)}
+            onPointerLeave={() => (dragging.current = false)}
+            role="img"
+            aria-label={`${L(kind === 'converging' ? S.converging : S.diverging)}, d = ${n(dCm)} cm`}
+          >
+            <line className="lens-axis" x1={0} y1={AXIS} x2={W} y2={AXIS} />
+            {[F, F2].map((p, i) => (
+              <g key={i} className="lens-focus">
+                <circle cx={p[0]} cy={p[1]} r={5} />
+                <text x={p[0]} y={AXIS + 26} textAnchor="middle">
+                  {i === 0 ? 'F' : 'F′'}
                 </text>
               </g>
             ))}
-          <text className="lens-o" x={LX + 10} y={AXIS + 22}>
-            O
-          </text>
-          {/* the lens */}
-          <g className="lens-glass">
-            <line x1={LX} y1={AXIS - LENS_HALF} x2={LX} y2={AXIS + LENS_HALF} />
-            {kind === 'converging' ? (
-              <path d={`M${LX - 12} ${AXIS - LENS_HALF + 16} L${LX} ${AXIS - LENS_HALF} L${LX + 12} ${AXIS - LENS_HALF + 16} M${LX - 12} ${AXIS + LENS_HALF - 16} L${LX} ${AXIS + LENS_HALF} L${LX + 12} ${AXIS + LENS_HALF - 16}`} />
-            ) : (
-              <path d={`M${LX - 12} ${AXIS - LENS_HALF - 16} L${LX} ${AXIS - LENS_HALF} L${LX + 12} ${AXIS - LENS_HALF - 16} M${LX - 12} ${AXIS + LENS_HALF + 16} L${LX} ${AXIS + LENS_HALF} L${LX + 12} ${AXIS + LENS_HALF + 16}`} />
-            )}
-          </g>
-          {/* rays */}
-          {rays.map(
-            (r, k) =>
-              r && (
-                <g key={`${k}-${kind}`} className="lens-ray" style={{ animationDelay: `${k * 0.12}s` }}>
-                  {line(r.incoming, 'lens-ray__in', RAY_COLORS[k], 'i')}
-                  {line(r.out, 'lens-ray__out', RAY_COLORS[k], 'o')}
-                  {r.back && line(r.back, 'lens-ray__back', RAY_COLORS[k], 'b')}
+            {kind === 'converging' &&
+              [LX - 2 * fPx, LX + 2 * fPx].map((x, i) => (
+                <g key={i} className="lens-2f">
+                  <line x1={x} y1={AXIS - 6} x2={x} y2={AXIS + 6} />
+                  <text x={x} y={AXIS + 26} textAnchor="middle">
+                    2f
+                  </text>
                 </g>
-              ),
-          )}
-          {/* image */}
-          {imgPt && Math.abs(imgPt[0]) < W * 3 && arrow(imgPt[0], imgPt[1], `lens-image${img.real ? '' : ' lens-image--virtual'}`, "A′B′")}
-          {/* object */}
-          <g
-            className="lens-object"
-            onPointerDown={(e) => {
-              dragging.current = true
-              ;(e.target as Element).setPointerCapture?.(e.pointerId)
-            }}
-          >
-            <rect x={ox - 22} y={tip[1] - 20} width={44} height={AXIS - tip[1] + 30} className="lens-object__hit" />
-            {arrow(ox, tip[1], 'lens-object__arrow', 'AB')}
-            <circle cx={ox} cy={AXIS} r={7} className="lens-object__grip" />
-          </g>
-        </svg>
+              ))}
+            <text className="lens-o" x={LX + 10} y={AXIS + 22}>
+              O
+            </text>
+            {/* the lens */}
+            <g className="lens-glass">
+              <line x1={LX} y1={AXIS - LENS_HALF} x2={LX} y2={AXIS + LENS_HALF} />
+              {kind === 'converging' ? (
+                <path d={`M${LX - 12} ${AXIS - LENS_HALF + 16} L${LX} ${AXIS - LENS_HALF} L${LX + 12} ${AXIS - LENS_HALF + 16} M${LX - 12} ${AXIS + LENS_HALF - 16} L${LX} ${AXIS + LENS_HALF} L${LX + 12} ${AXIS + LENS_HALF - 16}`} />
+              ) : (
+                <path d={`M${LX - 12} ${AXIS - LENS_HALF - 16} L${LX} ${AXIS - LENS_HALF} L${LX + 12} ${AXIS - LENS_HALF - 16} M${LX - 12} ${AXIS + LENS_HALF + 16} L${LX} ${AXIS + LENS_HALF} L${LX + 12} ${AXIS + LENS_HALF + 16}`} />
+              )}
+            </g>
+            {/* rays */}
+            {rays.map(
+              (r, k) =>
+                r && (
+                  <g key={`${k}-${kind}`} className="lens-ray" style={{ animationDelay: `${k * 0.12}s` }}>
+                    {line(r.incoming, 'lens-ray__in', RAY_COLORS[k], 'i')}
+                    {line(r.out, 'lens-ray__out', RAY_COLORS[k], 'o')}
+                    {r.back && line(r.back, 'lens-ray__back', RAY_COLORS[k], 'b')}
+                  </g>
+                ),
+            )}
+            {/* image */}
+            {imgPt && Math.abs(imgPt[0]) < W * 3 && arrow(imgPt[0], imgPt[1], `lens-image${img.real ? '' : ' lens-image--virtual'}`, "A′B′")}
+            {/* object */}
+            <g
+              className="lens-object"
+              onPointerDown={(e) => {
+                dragging.current = true
+                ;(e.target as Element).setPointerCapture?.(e.pointerId)
+              }}
+            >
+              <rect x={ox - 22} y={tip[1] - 20} width={44} height={AXIS - tip[1] + 30} className="lens-object__hit" />
+              {arrow(ox, tip[1], 'lens-object__arrow', 'AB')}
+              <circle cx={ox} cy={AXIS} r={7} className="lens-object__grip" />
+            </g>
+          </svg>
+        )}
 
         <aside className="lens-side">
           <div className="lens-verdict">

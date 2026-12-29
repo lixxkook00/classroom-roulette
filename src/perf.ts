@@ -44,6 +44,21 @@ export function setQualitySetting(v: QualitySetting) {
   window.dispatchEvent(new Event(QUALITY_EVENT))
 }
 
+let glCache: boolean | null = null
+/** Whether this browser can draw WebGL at all (otherwise the labs show their 2-D drawings). */
+export function hasWebGL(): boolean {
+  if (glCache !== null) return glCache
+  try {
+    const c = document.createElement('canvas')
+    const gl = (c.getContext('webgl2') || c.getContext('webgl')) as WebGLRenderingContext | null
+    glCache = !!gl
+    gl?.getExtension('WEBGL_lose_context')?.loseContext()
+  } catch {
+    glCache = false
+  }
+  return glCache
+}
+
 /** What the hardware looks like, without running anything. */
 function heuristic(): Quality {
   if (heuristicCache) return heuristicCache
