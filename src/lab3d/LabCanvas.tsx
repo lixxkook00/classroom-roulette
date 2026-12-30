@@ -2,7 +2,10 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { useThree, type ThreeCtx } from '../components/organic/three/common'
+import { prefersReducedMotion } from '../util'
 import { useLabAssets, type LabAssets } from './assets'
+import { AutoCamButton } from './AutoCamButton'
+import { autoCamOn, CamDirector, type Shot } from './autoCam'
 import { makeStage, type Stage, type StageOptions } from './stage'
 
 export interface LabScene {
@@ -16,6 +19,12 @@ export interface LabScene {
   /** Limits for dragging the view (radians). */
   orbit?: { minPolar?: number; maxPolar?: number; minAzimuth?: number; maxAzimuth?: number }
   update: (dt: number, t: number) => void
+  /**
+   * Where the auto camera should look right now (null = the whole scene): the falling cube, the drops,
+   * the bulb that just lit. Each time it turns from null to a shot the camera takes over again, even if
+   * the teacher had dragged the view.
+   */
+  focus?: () => Shot | null
   dispose?: () => void
 }
 
@@ -28,6 +37,8 @@ export interface LabCanvasProps {
   /** Shown if WebGL is unavailable (e.g. the old 2-D drawing). */
   fallback?: ReactNode
   label?: string
+  /** Show the 🎥 auto-camera switch (for scenes with a `focus`). */
+  autoCam?: boolean
 }
 
 /** A 3-D lab bench in the Blender-made lab room, with the scene described by `setup`. */
@@ -42,7 +53,7 @@ export function LabCanvas(props: LabCanvasProps) {
   return <Inner {...props} assets={assets} />
 }
 
-function Inner({ setup, stage: stageOpts, className, fallback, label, assets }: LabCanvasProps & { assets: LabAssets | null }) {
+function Inner({ setup, stage: stageOpts, className, fallback, label, autoCam, assets }: LabCanvasProps & { assets: LabAssets | null }) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const cvsRef = useRef<HTMLCanvasElement>(null)
   const setupRef = useRef(setup)
@@ -69,21 +80,7 @@ function Inner({ setup, stage: stageOpts, className, fallback, label, assets }: 
       camera.fov = 30
       camera.updateProjectionMatrix()
       const dir = (sc.dir ?? new THREE.Vector3(0.12, 0.22, 1)).clone().normalize()
-      const fit = () => {
-        const v = THREE.MathUtils.degToRad(camera.fov)
-        const h = 2 * Math.atan(Math.tan(v / 2) * camera.aspect)
-        const dist = sc.extent
-          ? Math.max(sc.extent.x / Math.tan(h / 2), sc.extent.y / Math.tan(v / 2)) * 1.04
-          : (sc.radius / Math.tan(Math.min(v, h) / 2)) * 1.02
-        const cur = camera.position.clone().sub(sc.target)
-        const d = cur.lengthSq() > 0 ? cur.normalize() : dir
-        camera.position.copy(sc.target).addScaledVector(d, dist)
-        camera.near = Math.max(0.05, dist / 200)
-        camera.far = dist * 6 + 200
-        camera.updateProjectionMatrix()
-      }
       camera.position.copy(sc.target).addScaledVector(dir, 10)
-      fit()
       const controls = new OrbitControls(camera, canvas)
       controls.target.copy(sc.target)
       controls.enablePan = false
@@ -95,19 +92,36 @@ function Inner({ setup, stage: stageOpts, className, fallback, label, assets }: 
       controls.maxPolarAngle = sc.orbit?.maxPolar ?? 1.52
       controls.minAzimuthAngle = sc.orbit?.minAzimuth ?? -0.7
       controls.maxAzimuthAngle = sc.orbit?.maxAzimuth ?? 0.7
+      // the whole scene framed, then the auto camera eases in and out from there
+      const director = new CamDirector(camera, controls, { target: sc.target, radius: sc.radius, halfW: sc.extent?.x, halfH: sc.extent?.y })
+      const fit = () => {
+        director.update(0, null, false, true)
+        const dist = camera.position.distanceTo(controls.target)
+        camera.near = Math.max(0.05, dist / 200)
+        camera.far = dist * 6 + 200
+        camera.updateProjectionMatrix()
+      }
+      fit()
       controls.update()
+      const still = prefersReducedMotion()
+      let focused = false
       return {
         update: (dt, t) => {
           sc.update(dt, t)
+          const shot = sc.focus?.() ?? null
+          if (shot && !focused) director.release()
+          focused = !!shot
+          director.update(dt, shot, autoCamOn() && !still)
           controls.update()
           return true
         },
         render: stage.render,
         resize: (w, h) => {
-          fit()
           stage.resize(w, h)
+          fit()
         },
         dispose: () => {
+          director.dispose()
           controls.dispose()
           sc.dispose?.()
           stage.dispose()
@@ -121,6 +135,7 @@ function Inner({ setup, stage: stageOpts, className, fallback, label, assets }: 
     <div ref={wrapRef} className={`cv cv--lab ${className ?? ''}`} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <canvas ref={cvsRef} />
       {fallback && <div className="cv-fallback">{fallback}</div>}
+      {autoCam && <AutoCamButton />}
     </div>
   )
 }

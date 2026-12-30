@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import * as THREE from 'three'
+import type { Shot } from '../lab3d/autoCam'
 import { LabCanvas } from '../lab3d/LabCanvas'
 import { lathe, liquidMaterial, tintTowards } from '../lab3d/liquid'
 
@@ -51,6 +52,7 @@ export function PhScene3D(props: Props) {
       label={props.label}
       fallback={props.fallback}
       stage={{ props: true }}
+      autoCam
       setup={(ctx, stage) => {
         const { scene } = ctx
         const root = new THREE.Group()
@@ -123,13 +125,19 @@ export function PhScene3D(props: Props) {
         let pending = 0
         let tapOpen = 0
         let spawnT = 0
+        // auto camera: on the burette tip and the flask while drops fall, a beat on the colour, then back
+        let sinceDrops = 99
+        const dropShot: Shot = { target: new THREE.Vector3(0, base + 5.2, 0), radius: 4.6 }
+        const flaskShot: Shot = { target: new THREE.Vector3(0, base + 2.6, 0), radius: 4.2 }
 
         return {
           target: new THREE.Vector3(0, 8.2, 0),
           radius: 9.2,
           dir: new THREE.Vector3(0.2, 0.16, 1),
+          focus: () => (pending > 0 || falling.length ? dropShot : sinceDrops < 1.6 ? flaskShot : null),
           update: (dt) => {
             const p = live.current
+            sinceDrops = pending > 0 || falling.length ? 0 : sinceDrops + dt
             if (p.drops !== seenDrops) {
               pending += 3
               seenDrops = p.drops

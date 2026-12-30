@@ -42,6 +42,7 @@ export const UI = {
   ball: { vi: 'Mô hình', en: 'Model' },
   formula: { vi: 'Công thức cấu tạo', en: 'Structural formula' },
   showGroup: { vi: 'Tìm nhóm {g}', en: 'Find {g}' },
+  showRadical: { vi: 'Tìm gốc acid {g}', en: 'Find the acid radical {g}' },
   hideGroup: { vi: 'Bỏ đánh dấu', en: 'Clear highlight' },
   count: { vi: 'Đếm nguyên tử', en: 'Count the atoms' },
   tapAtom: { vi: 'Bấm vào một nguyên tử để xem đó là gì.', en: 'Tap an atom to see what it is.' },
@@ -52,6 +53,20 @@ export const UI = {
     N: { vi: 'Nitrogen (N) — hoá trị III', en: 'Nitrogen (N) — 3 bonds' },
     Cl: { vi: 'Chlorine (Cl) — hoá trị I', en: 'Chlorine (Cl) — 1 bond' },
     R: { vi: 'Gốc R — mạch carbon dài của acid béo (ví dụ C17H35–)', en: 'R — the long carbon chain of a fatty acid (e.g. C17H35–)' },
+    S: { vi: 'Sulfur (S) — hoá trị II, IV, VI', en: 'Sulfur (S) — valency II, IV, VI' },
+    P: { vi: 'Phosphorus (P) — hoá trị III, V', en: 'Phosphorus (P) — valency III, V' },
+    Si: { vi: 'Silicon (Si) — hoá trị IV', en: 'Silicon (Si) — valency IV' },
+    Na: { vi: 'Sodium (Na) — kim loại, hoá trị I', en: 'Sodium (Na) — a metal, valency I' },
+    K: { vi: 'Potassium (K) — kim loại, hoá trị I', en: 'Potassium (K) — a metal, valency I' },
+    Ca: { vi: 'Calcium (Ca) — kim loại, hoá trị II', en: 'Calcium (Ca) — a metal, valency II' },
+    Mg: { vi: 'Magnesium (Mg) — kim loại, hoá trị II', en: 'Magnesium (Mg) — a metal, valency II' },
+    Ba: { vi: 'Barium (Ba) — kim loại, hoá trị II', en: 'Barium (Ba) — a metal, valency II' },
+    Al: { vi: 'Aluminium (Al) — kim loại, hoá trị III', en: 'Aluminium (Al) — a metal, valency III' },
+    Fe: { vi: 'Iron (Fe) — kim loại, hoá trị II, III', en: 'Iron (Fe) — a metal, valency II, III' },
+    Cu: { vi: 'Copper (Cu) — kim loại, hoá trị I, II', en: 'Copper (Cu) — a metal, valency I, II' },
+    Zn: { vi: 'Zinc (Zn) — kim loại, hoá trị II', en: 'Zinc (Zn) — a metal, valency II' },
+    Ag: { vi: 'Silver (Ag) — kim loại, hoá trị I', en: 'Silver (Ag) — a metal, valency I' },
+    Mn: { vi: 'Manganese (Mn) — kim loại, hoá trị II, IV, VII', en: 'Manganese (Mn) — a metal, valency II, IV, VII' },
   },
   // compare
   compareTitle: { vi: 'Phiếu học tập — So sánh cấu tạo', en: 'Worksheet — compare the structures' },
@@ -63,6 +78,7 @@ export const UI = {
   rowElements: { vi: 'Các nguyên tố trong phân tử', en: 'Elements' },
   rowGroup: { vi: 'Nhóm nguyên tử gây nên tính chất đặc trưng', en: 'Group behind its typical properties' },
   none: { vi: 'Không có', en: 'None' },
+  rowMass: { vi: 'Khối lượng mol', en: 'Molar mass' },
   // reactions
   guess: { vi: 'Đoán sản phẩm trước nhé!', en: 'Guess the products first!' },
   guessNoEq: { vi: 'Đoán hiện tượng trước nhé!', en: 'Guess what will happen first!' },
@@ -72,6 +88,8 @@ export const UI = {
   meaning: { vi: 'Kết luận', en: 'Conclusion' },
   splint: { vi: 'Đưa que đóm đang cháy lại gần', en: 'Bring a burning splint' },
   pop: { vi: 'Bụp!', en: 'Pop!' },
+  glowSplint: { vi: 'Đưa que đóm còn tàn đỏ vào', en: 'Put in a glowing splint' },
+  relight: { vi: 'Que đóm bùng cháy!', en: 'The splint bursts into flame!' },
   running: { vi: 'Đang phản ứng…', en: 'Reacting…' },
   noEq: { vi: 'Không viết phương trình', en: 'No equation' },
   // who reacts
@@ -106,11 +124,11 @@ export const UI = {
   open: { vi: 'Mở', en: 'Open' },
 } as const
 
-export const HILL: AtomKind[] = ['C', 'H', 'Cl', 'N', 'O', 'R']
+export const HILL: AtomKind[] = ['C', 'H', 'Ag', 'Al', 'Ba', 'Ca', 'Cl', 'Cu', 'Fe', 'K', 'Mg', 'Mn', 'N', 'Na', 'O', 'P', 'R', 'S', 'Si', 'Zn']
 
 /** Short name of a functional group from its English label: "–OH group (hydroxyl)" → "–OH", "peptide bond –CO–NH–" → "–CO–NH–". */
 export function groupShort(labelEn: string): string | null {
-  return /[–-][A-Z][A-Za-z0-9]*(?:[–-][A-Z][A-Za-z0-9]*)*[–-]?|C[=≡]C/.exec(labelEn)?.[0] ?? null
+  return /[–=≡-][A-Z][A-Za-z0-9]*(?:[–-][A-Z][A-Za-z0-9]*)*[–-]?|C[=≡]C/.exec(labelEn)?.[0] ?? null
 }
 
 /** "C2H6O" from atom counts, in Hill order. */

@@ -1,0 +1,221 @@
+import type { Lesson } from '../../organic/types'
+
+// KHTN 8 (Kết nối tri thức) — Bài 5. Định luật bảo toàn khối lượng và phương trình hoá học.
+// Tiết 1: định luật bảo toàn khối lượng; tiết 2–3: phương trình hoá học (lập PTHH, ý nghĩa).
+
+const CLEAR = 'rgba(220, 232, 245, 0.3)'
+
+export const KHTN8_BAI05: Lesson = {
+  id: '8-5',
+  number: { vi: 'KHTN 8 · Bài 5', en: 'Science 8 · Lesson 5' },
+  title: { vi: 'Định luật bảo toàn khối lượng và phương trình hoá học', en: 'Conservation of mass and chemical equations' },
+  sub: { vi: 'Trong phản ứng, nguyên tử không mất đi mà chỉ sắp xếp lại — nên tổng khối lượng không đổi.', en: 'In a reaction atoms are never lost, only rearranged — so the total mass stays the same.' },
+  badge: 'BaSO4',
+  molecule: 'baso4',
+  compare: ['bacl2', 'na2so4', 'baso4', 'naclLattice'],
+  compareMass: true,
+  compareRows: [
+    {
+      label: { vi: 'Trong BaCl2 + Na2SO4 → BaSO4 + 2NaCl', en: 'In BaCl2 + Na2SO4 → BaSO4 + 2NaCl' },
+      values: {
+        bacl2: { vi: 'chất tham gia (1 phân tử)', en: 'reactant (1 unit)' },
+        na2so4: { vi: 'chất tham gia (1 phân tử)', en: 'reactant (1 unit)' },
+        baso4: { vi: 'sản phẩm, kết tủa trắng (1)', en: 'product, white precipitate (1)' },
+        naclLattice: { vi: 'sản phẩm, tan (2)', en: 'product, dissolved (2)' },
+      },
+    },
+  ],
+  periods: [
+    { vi: 'Định luật bảo toàn khối lượng', en: 'The law of conservation of mass' },
+    { vi: 'Lập phương trình hoá học', en: 'Writing chemical equations' },
+    { vi: 'Ý nghĩa của phương trình hoá học', en: 'What an equation tells us' },
+  ],
+  facts: [
+    { label: { vi: 'Định luật', en: 'The law' }, value: { vi: 'Trong một phản ứng hoá học, tổng khối lượng các sản phẩm bằng tổng khối lượng các chất tham gia (Lomonosov, Lavoisier)', en: 'In a chemical reaction the total mass of the products equals the total mass of the reactants (Lomonosov, Lavoisier)' } },
+    { label: { vi: 'Vì sao', en: 'Why' }, value: { vi: 'Chỉ liên kết giữa các nguyên tử thay đổi; số nguyên tử mỗi nguyên tố và khối lượng của chúng giữ nguyên', en: 'Only the bonds between atoms change; the number of atoms of each element, and their mass, stay the same' } },
+    { label: { vi: 'Lập PTHH', en: 'Writing equations' }, value: { vi: '① Viết sơ đồ phản ứng ② Cân bằng số nguyên tử mỗi nguyên tố (thêm hệ số) ③ Viết PTHH hoàn chỉnh', en: '① Write the word or formula scheme ② Balance each element with coefficients ③ Write the full equation' } },
+    { label: { vi: 'Ý nghĩa', en: 'Meaning' }, value: { vi: 'PTHH cho biết tỉ lệ số nguyên tử, số phân tử (và số mol) giữa các chất trong phản ứng', en: 'An equation gives the ratio of atoms, molecules (and moles) of the substances' } },
+    { label: { vi: 'Lưu ý', en: 'Note' }, value: { vi: 'Hệ thống hở: khí bay ra làm khối lượng đo được giảm, nhưng định luật vẫn đúng nếu tính cả khí', en: 'In an open container escaping gas lowers the reading, but the law still holds once the gas is counted' } },
+  ],
+
+  reactions: [
+    {
+      id: 'scale',
+      title: { vi: 'Cân phản ứng tạo kết tủa', en: 'Weighing a precipitation reaction' },
+      left: 'BaCl2 + Na2SO4',
+      right: 'BaSO4 + 2NaCl',
+      scene: { kind: 'scale', a: { label: 'Na2SO4', color: CLEAR }, b: { label: 'BaCl2', color: CLEAR }, mix: 'rgba(240, 240, 235, 0.55)', precipitate: '#f4f4f0', before: '152,40 g', after: '152,40 g' },
+      start: { vi: 'Đổ cốc BaCl2 vào cốc Na2SO4', en: 'Pour the BaCl2 into the Na2SO4' },
+      hint: { vi: 'Có chất rắn mới tạo thành. Số chỉ của cân sẽ tăng, giảm hay giữ nguyên?', en: 'A new solid forms. Will the reading go up, down or stay the same?' },
+      observe: { vi: 'Xuất hiện kết tủa trắng; số chỉ của cân giữ nguyên 152,40 g.', en: 'A white precipitate forms; the balance still reads 152.40 g.' },
+      meaning: { vi: 'Tổng khối lượng các chất trước và sau phản ứng bằng nhau: m(BaCl2) + m(Na2SO4) = m(BaSO4) + m(NaCl).', en: 'The total mass before and after is equal: m(BaCl2) + m(Na2SO4) = m(BaSO4) + m(NaCl).' },
+    },
+    {
+      id: 'scale2',
+      title: { vi: 'Cân phản ứng tạo Cu(OH)2', en: 'Weighing the Cu(OH)2 reaction' },
+      left: 'CuSO4 + 2NaOH',
+      right: 'Cu(OH)2 + Na2SO4',
+      scene: { kind: 'scale', a: { label: 'CuSO4', color: 'rgba(60, 140, 230, 0.55)' }, b: { label: 'NaOH', color: 'rgba(225, 235, 245, 0.3)' }, mix: 'rgba(120, 180, 235, 0.35)', precipitate: '#4fa3e0', before: '148,75 g', after: '148,75 g' },
+      start: { vi: 'Đổ cốc NaOH vào cốc CuSO4', en: 'Pour the NaOH into the CuSO4' },
+      hint: { vi: 'Màu thay đổi, có kết tủa. Khối lượng thì sao?', en: 'The colour changes and a solid appears. And the mass?' },
+      observe: { vi: 'Kết tủa xanh lam xuất hiện; cân vẫn chỉ 148,75 g.', en: 'A pale blue precipitate forms; the balance still reads 148.75 g.' },
+      meaning: { vi: 'Dù có chất mới, tổng khối lượng không đổi vì số nguyên tử Cu, S, O, Na, H trước và sau phản ứng như nhau.', en: 'New substances form, but the mass stays the same because the numbers of Cu, S, O, Na and H atoms do not change.' },
+    },
+    {
+      id: 'open',
+      title: { vi: 'Khi có khí bay ra (cốc hở)', en: 'When a gas escapes (open beaker)' },
+      left: 'Na2CO3 + 2HCl',
+      right: '2NaCl + CO2 + H2O',
+      scene: { kind: 'scale', a: { label: 'Na2CO3', color: CLEAR }, b: { label: 'HCl', color: 'rgba(200, 230, 255, 0.32)' }, mix: 'rgba(220, 232, 245, 0.3)', bubbles: true, before: '165,50 g', after: '163,30 g' },
+      start: { vi: 'Đổ cốc HCl vào cốc Na2CO3', en: 'Pour the HCl into the Na2CO3' },
+      hint: { vi: 'Phản ứng sủi bọt khí CO2 bay ra ngoài. Số chỉ của cân có giữ nguyên không?', en: 'The reaction fizzes and CO2 escapes. Will the reading stay the same?' },
+      observe: { vi: 'Sủi bọt mạnh; số chỉ của cân giảm từ 165,50 g xuống 163,30 g.', en: 'Strong fizzing; the reading drops from 165.50 g to 163.30 g.' },
+      meaning: { vi: 'Khối lượng giảm 2,20 g đúng bằng khối lượng khí CO2 đã bay ra. Nếu làm trong bình kín, cân sẽ giữ nguyên — định luật vẫn đúng.', en: 'The 2.20 g lost is exactly the CO2 that escaped. In a sealed flask the reading would not change — the law still holds.' },
+    },
+    {
+      id: 'kmno4',
+      title: { vi: 'Lập PTHH: nhiệt phân KMnO4', en: 'Writing an equation: heating KMnO4' },
+      left: '2KMnO4',
+      right: 'K2MnO4 + MnO2 + O2',
+      cond: { vi: 't°', en: 'heat' },
+      scene: { kind: 'tube', solid: { label: 'KMnO4', shape: 'powder', color: '#4a1f5c', after: '#22201f' }, heat: true, glow: true },
+      start: { vi: 'Đun nóng KMnO4', en: 'Heat the KMnO4' },
+      hint: { vi: 'Đếm nguyên tử K, Mn, O ở hai vế. Cần đặt hệ số mấy trước KMnO4?', en: 'Count K, Mn and O on each side. Which coefficient goes in front of KMnO4?' },
+      observe: { vi: 'Thuốc tím chuyển dần sang màu đen; que đóm còn tàn đỏ đưa vào miệng ống bùng cháy.', en: 'The purple crystals slowly turn black; a glowing splint at the mouth bursts into flame.' },
+      meaning: { vi: 'Sơ đồ KMnO4 → K2MnO4 + MnO2 + O2 có 2 nguyên tử K ở vế phải nên đặt hệ số 2 trước KMnO4: 2KMnO4 → K2MnO4 + MnO2 + O2. Khí oxygen làm que đóm bùng cháy.', en: 'The scheme KMnO4 → K2MnO4 + MnO2 + O2 has 2 K on the right, so put 2 in front of KMnO4: 2KMnO4 → K2MnO4 + MnO2 + O2. The oxygen relights the splint.' },
+    },
+  ],
+
+  whoReacts: [
+    {
+      question: { vi: 'Phương trình nào đã cân bằng đúng?', en: 'Which equations are balanced correctly?' },
+      hint: { vi: 'Đếm số nguyên tử mỗi nguyên tố ở hai vế.', en: 'Count the atoms of each element on both sides.' },
+      yes: { vi: 'Đã cân bằng', en: 'Balanced' },
+      no: { vi: 'Chưa đúng', en: 'Not balanced' },
+      items: [
+        { label: '2H2 + O2 → 2H2O', reacts: true, why: { vi: 'H: 4 = 4; O: 2 = 2.', en: 'H: 4 = 4; O: 2 = 2.' } },
+        { label: 'Mg + O2 → MgO', reacts: false, why: { vi: 'O: 2 ≠ 1. Đúng: 2Mg + O2 → 2MgO.', en: 'O: 2 ≠ 1. Correct: 2Mg + O2 → 2MgO.' } },
+        { label: '4Al + 3O2 → 2Al2O3', reacts: true, why: { vi: 'Al: 4 = 4; O: 6 = 6.', en: 'Al: 4 = 4; O: 6 = 6.' } },
+        { label: 'Fe + HCl → FeCl2 + H2', reacts: false, why: { vi: 'H, Cl: 1 ≠ 2. Đúng: Fe + 2HCl → FeCl2 + H2.', en: 'H and Cl: 1 ≠ 2. Correct: Fe + 2HCl → FeCl2 + H2.' } },
+        { label: 'CaCO3 → CaO + CO2', reacts: true, why: { vi: 'Ca, C, O đều bằng nhau.', en: 'Ca, C and O all match.' } },
+        { label: 'P + O2 → P2O5', reacts: false, why: { vi: 'Đúng: 4P + 5O2 → 2P2O5.', en: 'Correct: 4P + 5O2 → 2P2O5.' } },
+      ],
+    },
+  ],
+
+  whoTab: { vi: 'Cân bằng?', en: 'Balanced?' },
+  quiz: [
+    {
+      kind: 'mcq',
+      period: 1,
+      text: { vi: 'Trong phản ứng hoá học, tổng khối lượng các sản phẩm:', en: 'In a chemical reaction the total mass of the products:' },
+      options: [
+        { vi: 'lớn hơn tổng khối lượng các chất tham gia', en: 'is more than the reactants' },
+        { vi: 'bằng tổng khối lượng các chất tham gia', en: 'equals the reactants' },
+        { vi: 'nhỏ hơn tổng khối lượng các chất tham gia', en: 'is less than the reactants' },
+        { vi: 'không xác định được', en: 'cannot be known' },
+      ],
+      answer: 1,
+      why: { vi: 'Định luật bảo toàn khối lượng.', en: 'The law of conservation of mass.' },
+    },
+    {
+      kind: 'mcq',
+      period: 1,
+      text: { vi: 'Đốt cháy 3,2 g S trong 3,2 g O2 thu được SO2. Khối lượng SO2 là:', en: 'Burning 3.2 g of S in 3.2 g of O2 gives SO2. Its mass is:' },
+      options: [
+        { vi: '3,2 g', en: '3.2 g' },
+        { vi: '6,4 g', en: '6.4 g' },
+        { vi: '0 g', en: '0 g' },
+        { vi: '9,6 g', en: '9.6 g' },
+      ],
+      answer: 1,
+      why: { vi: 'm(SO2) = 3,2 + 3,2 = 6,4 g.', en: 'm(SO2) = 3.2 + 3.2 = 6.4 g.' },
+    },
+    {
+      kind: 'tf',
+      period: 1,
+      text: { vi: 'Nung đá vôi trong lò hở, khối lượng chất rắn giảm. Điều này trái với định luật bảo toàn khối lượng.', en: 'Heating limestone in an open kiln makes the solid lighter. This breaks the law of conservation of mass.' },
+      answer: false,
+      why: { vi: 'Khí CO2 bay ra mang theo phần khối lượng đó; tính cả CO2 thì khối lượng vẫn bảo toàn.', en: 'The CO2 that escapes carries that mass away; counting the CO2, mass is conserved.' },
+    },
+    {
+      kind: 'mcq',
+      period: 1,
+      text: { vi: 'Nung 10 g CaCO3 thu được 5,6 g CaO và khí CO2. Khối lượng CO2 là:', en: 'Heating 10 g of CaCO3 gives 5.6 g of CaO and CO2. The CO2 has a mass of:' },
+      options: [
+        { vi: '15,6 g', en: '15.6 g' },
+        { vi: '4,4 g', en: '4.4 g' },
+        { vi: '5,6 g', en: '5.6 g' },
+        { vi: '10 g', en: '10 g' },
+      ],
+      answer: 1,
+      why: { vi: 'm(CO2) = 10 − 5,6 = 4,4 g.', en: 'm(CO2) = 10 − 5.6 = 4.4 g.' },
+    },
+    {
+      kind: 'mcq',
+      period: 2,
+      text: { vi: 'Hệ số cần điền: ?Al + 3Cl2 → 2AlCl3', en: 'Fill in the coefficient: ?Al + 3Cl2 → 2AlCl3' },
+      options: [
+        { vi: '1', en: '1' },
+        { vi: '2', en: '2' },
+        { vi: '3', en: '3' },
+        { vi: '4', en: '4' },
+      ],
+      answer: 1,
+      why: { vi: 'Vế phải có 2 nguyên tử Al nên cần 2Al.', en: 'There are 2 Al on the right, so 2Al.' },
+    },
+    {
+      kind: 'mcq',
+      period: 2,
+      text: { vi: 'Phương trình nào cân bằng đúng?', en: 'Which equation is balanced?' },
+      options: [
+        { vi: 'Na + Cl2 → NaCl', en: 'Na + Cl2 → NaCl' },
+        { vi: '2Na + Cl2 → 2NaCl', en: '2Na + Cl2 → 2NaCl' },
+        { vi: 'Na + 2Cl2 → 2NaCl', en: 'Na + 2Cl2 → 2NaCl' },
+        { vi: '2Na + 2Cl2 → 2NaCl', en: '2Na + 2Cl2 → 2NaCl' },
+      ],
+      answer: 1,
+      why: { vi: 'Na: 2 = 2; Cl: 2 = 2.', en: 'Na: 2 = 2; Cl: 2 = 2.' },
+    },
+    {
+      kind: 'tf',
+      period: 2,
+      text: { vi: 'Khi cân bằng PTHH, ta được phép thay đổi chỉ số trong công thức hoá học.', en: 'When balancing an equation you may change the subscripts in a formula.' },
+      answer: false,
+      why: { vi: 'Chỉ thêm hệ số đứng trước công thức; đổi chỉ số sẽ thành chất khác.', en: 'Only add coefficients in front; changing subscripts makes a different substance.' },
+    },
+    {
+      kind: 'mcq',
+      period: 3,
+      text: { vi: 'Phương trình 2H2 + O2 → 2H2O cho biết tỉ lệ số phân tử H2 : O2 : H2O là:', en: '2H2 + O2 → 2H2O gives the ratio of H2 : O2 : H2O molecules as:' },
+      options: [
+        { vi: '1 : 1 : 1', en: '1 : 1 : 1' },
+        { vi: '2 : 1 : 2', en: '2 : 1 : 2' },
+        { vi: '2 : 2 : 1', en: '2 : 2 : 1' },
+        { vi: '4 : 2 : 2', en: '4 : 2 : 2' },
+      ],
+      answer: 1,
+      why: { vi: 'Tỉ lệ bằng tỉ lệ các hệ số.', en: 'The ratio is the ratio of the coefficients.' },
+    },
+    {
+      kind: 'tf',
+      period: 3,
+      text: { vi: 'Theo PTHH 4P + 5O2 → 2P2O5, cứ 4 nguyên tử P phản ứng với 5 phân tử O2.', en: 'By 4P + 5O2 → 2P2O5, every 4 P atoms react with 5 O2 molecules.' },
+      answer: true,
+      why: { vi: 'Đọc theo hệ số.', en: 'Read off the coefficients.' },
+    },
+    {
+      kind: 'mcq',
+      period: 3,
+      text: { vi: 'Trong phản ứng 2KMnO4 → K2MnO4 + MnO2 + O2, nhiệt phân 2 mol KMnO4 thu được bao nhiêu mol O2?', en: 'In 2KMnO4 → K2MnO4 + MnO2 + O2, how many moles of O2 come from 2 mol of KMnO4?' },
+      options: [
+        { vi: '0,5 mol', en: '0.5 mol' },
+        { vi: '1 mol', en: '1 mol' },
+        { vi: '2 mol', en: '2 mol' },
+        { vi: '4 mol', en: '4 mol' },
+      ],
+      answer: 1,
+      why: { vi: 'Tỉ lệ KMnO4 : O2 = 2 : 1.', en: 'KMnO4 : O2 = 2 : 1.' },
+    },
+  ],
+}

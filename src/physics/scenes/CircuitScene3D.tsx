@@ -92,6 +92,7 @@ export function CircuitScene3D(props: CircuitProps) {
       className="cir-3d"
       label={props.label}
       fallback={props.fallback}
+      autoCam
       setup={(ctx, stage) => buildCircuit(ctx.scene, ctx.canvas, ctx.camera, stage, live)}
     />
   )
@@ -263,6 +264,10 @@ function buildCircuit(scene: THREE.Scene, canvas: HTMLCanvasElement, camera: THR
   const tmp = new THREE.Vector3()
   const m4 = new THREE.Matrix4()
   const phase: number[] = []
+  // auto camera: when the switch is flipped, in on the bulb (the selected part, or the first bulb) for a moment
+  let wasClosed = live.current.closed
+  let sinceToggle = 99
+  const focusAt = new THREE.Vector3()
 
   return {
     target: new THREE.Vector3(0, 1.5, 1),
@@ -270,8 +275,21 @@ function buildCircuit(scene: THREE.Scene, canvas: HTMLCanvasElement, camera: THR
     extent: new THREE.Vector2(18.5, 8.5),
     dir: new THREE.Vector3(0.05, 0.85, 1),
     orbit: { minPolar: 0.55, maxPolar: 1.35 },
+    focus: () => {
+      if (sinceToggle > 2.4) return null
+      const p = live.current
+      const i = p.sel >= 0 && p.parts[p.sel] ? p.sel : p.parts.findIndex((x) => x.kind === 'bulb')
+      const s = i >= 0 ? group.getObjectByName(`label${i}`) : undefined
+      if (!s) return null
+      s.getWorldPosition(focusAt)
+      return { target: focusAt.clone().setY(focusAt.y - 1.5), radius: 8 }
+    },
     update: (dt: number, t: number) => {
       const p = live.current
+      if (p.closed !== wasClosed) {
+        wasClosed = p.closed
+        sinceToggle = 0
+      } else sinceToggle += dt
       const key = `${p.places.map((x) => x.at.join(',') + x.vertical).join('|')}|${p.parts.map((x) => x.kind).join()}|${p.cells}|${p.wires.length}`
       if (key !== built) {
         built = key

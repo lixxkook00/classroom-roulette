@@ -1,5 +1,6 @@
 import { Suspense, lazy, useMemo, useState } from 'react'
 import { LESSONS, type Lesson } from '../../data/organic'
+import { INORGANIC_LESSONS } from '../../data/inorganic'
 import type { QuestionSet } from '../../store'
 import { studentUrl, viewTransition } from '../../util'
 import { QrIcon } from '../chemText'
@@ -17,7 +18,12 @@ const QrDialog = lazy(() => import('../QrDialog').then((m) => ({ default: m.QrDi
 
 type Part = 'molecule' | 'compare' | 'mix' | 'react' | 'who' | 'quiz'
 
-const LAST_KEY = 'element-roulette:lab-lesson'
+/** The two lesson sets that share this page: Lab hữu cơ (#/lab) and Lab vô cơ (#/inorganic). */
+export type LabSet = 'organic' | 'inorganic'
+const SETS: Record<LabSet, { lessons: Lesson[]; route: string; lastKey: string }> = {
+  organic: { lessons: LESSONS, route: 'lab', lastKey: 'element-roulette:lab-lesson' },
+  inorganic: { lessons: INORGANIC_LESSONS, route: 'inorganic', lastKey: 'element-roulette:lab-lesson-inorganic' },
+}
 
 function partsOf(lesson: Lesson): Part[] {
   const out: Part[] = ['molecule']
@@ -29,28 +35,35 @@ function partsOf(lesson: Lesson): Part[] {
   return out
 }
 
-function initialLesson(fromLink: string | null): Lesson {
+function initialLesson(set: LabSet, fromLink: string | null): Lesson {
+  const { lessons, lastKey } = SETS[set]
   let id = fromLink
   if (!id)
     try {
-      id = localStorage.getItem(LAST_KEY)
+      id = localStorage.getItem(lastKey)
     } catch {
       /* ignore */
     }
-  return LESSONS.find((l) => l.id === id) ?? LESSONS[0]
+  return lessons.find((l) => l.id === id) ?? lessons[0]
 }
 
 interface Props {
+  /** Which lab: organic (default) or inorganic. */
+  set?: LabSet
   /** Lesson id from the link (#/lab?bai=27). */
   lessonId: string | null
   canShare: boolean
   onUseInRoulette?: (set: QuestionSet) => void
 }
 
-/** "Lab hữu cơ": one interactive page per organic chemistry lesson, built from the data in src/data/organic. */
-export function OrganicLab({ lessonId, canShare, onUseInRoulette }: Props) {
+/**
+ * "Lab hữu cơ" and "Lab vô cơ": one interactive page per chemistry lesson, built from the data in
+ * src/data/organic and src/data/inorganic.
+ */
+export function OrganicLab({ set = 'organic', lessonId, canShare, onUseInRoulette }: Props) {
   const L = useL()
-  const [lesson, setLesson] = useState(() => initialLesson(lessonId))
+  const { lessons: LESSONS, route, lastKey } = SETS[set]
+  const [lesson, setLesson] = useState(() => initialLesson(set, lessonId))
   const parts = useMemo(() => partsOf(lesson), [lesson])
   const [part, setPart] = useState<Part>('molecule')
   const [qrOpen, setQrOpen] = useState(false)
@@ -59,12 +72,12 @@ export function OrganicLab({ lessonId, canShare, onUseInRoulette }: Props) {
     const next = LESSONS.find((l) => l.id === id)
     if (!next || next.id === lesson.id) return
     try {
-      localStorage.setItem(LAST_KEY, next.id)
+      localStorage.setItem(lastKey, next.id)
     } catch {
       /* ignore */
     }
     // Keep the link in step so a refresh or a shared link opens the same lesson.
-    window.history.replaceState(null, '', `#/lab?bai=${encodeURIComponent(next.id)}`)
+    window.history.replaceState(null, '', `#/${route}?bai=${encodeURIComponent(next.id)}`)
     viewTransition(LESSONS.indexOf(next) > LESSONS.indexOf(lesson) ? 'forward' : 'back', () => {
       setLesson(next)
       setPart((p) => (partsOf(next).includes(p) ? p : 'molecule'))
@@ -127,7 +140,7 @@ export function OrganicLab({ lessonId, canShare, onUseInRoulette }: Props) {
       </main>
       {qrOpen && (
         <Suspense fallback={null}>
-          <QrDialog title={`${L(lesson.number)}: ${L(lesson.title)}`} url={studentUrl(`lab?bai=${lesson.id}`)} onClose={() => setQrOpen(false)} />
+          <QrDialog title={`${L(lesson.number)}: ${L(lesson.title)}`} url={studentUrl(`${route}?bai=${lesson.id}`)} onClose={() => setQrOpen(false)} />
         </Suspense>
       )}
     </div>

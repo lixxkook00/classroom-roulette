@@ -66,6 +66,7 @@ export function FloatScene3D(props: FloatProps) {
   })
   return (
     <LabCanvas
+      autoCam
       kit="physics.glb"
       className="flt-3d"
       label={props.label}
@@ -113,6 +114,7 @@ export function FloatScene3D(props: FloatProps) {
           target: new THREE.Vector3(0, 7.5, 0),
           radius: 12.5,
           dir: new THREE.Vector3(0.18, 0.28, 1),
+          focus: () => (live.current.dropped && tSince < 4.2 ? { target: new THREE.Vector3(0, Math.max(y, FLOOR + 7), 0), radius: 9 } : null),
           update: (dt, t) => {
             const p = live.current
             if (p.liqId !== liqKey) {

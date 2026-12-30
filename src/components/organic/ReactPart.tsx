@@ -44,6 +44,9 @@ export function ReactPart({ lesson }: { lesson: Lesson }) {
     }
   }
 
+  // a splint test after the reaction: hydrogen pops, oxygen relights a glowing splint
+  const sc = r.scene
+  const test = (sc.kind === 'tube' || sc.kind === 'race') && sc.glow ? 'glow' : sc.kind === 'tube' && sc.splint ? 'pop' : null
   const hasEq = r.right !== ''
   const products = hasEq ? r.right.split(' + ').length : 0
 
@@ -67,12 +70,12 @@ export function ReactPart({ lesson }: { lesson: Lesson }) {
             </button>
           )}
           {phase === 'running' && <span className="chalk-sub">{L(UI.running)}</span>}
-          {phase === 'done' && r.scene.kind === 'tube' && r.scene.splint && !popped && (
+          {phase === 'done' && test && !popped && (
             <button type="button" className="btn btn--warm" onClick={pop}>
-              🔥 {L(UI.splint)}
+              🔥 {L(test === 'glow' ? UI.glowSplint : UI.splint)}
             </button>
           )}
-          {popped && <span className="pop-text">{L(UI.pop)}</span>}
+          {popped && <span className="pop-text">{L(test === 'glow' ? UI.relight : UI.pop)}</span>}
           {phase !== 'idle' && (
             <button type="button" className="btn btn--small btn--link" onClick={() => reset()}>
               {L(UI.again)}

@@ -2843,6 +2843,13 @@ html[data-nav='question']::view-transition-new(winner-box) { animation: q-in 0.4
 .cv--scene:not(.cv--loading), .cv--lab:not(.cv--loading) { background: #2a3530; border-radius: 12px; }
 .cv--loading { display: grid; place-items: center; background: rgba(0, 0, 0, 0.18); border-radius: 12px; }
 .cv-fallback { display: none; }
+/* the auto-camera switch, top-right of every 3-D experiment */
+.cv-cam { position: absolute; top: 8px; right: 8px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 8px; border-radius: 999px; border: 1px solid rgba(241, 245, 238, 0.28); background: rgba(16, 30, 24, 0.62); color: rgba(241, 245, 238, 0.7); font: inherit; font-size: 0.82rem; line-height: 1; cursor: pointer; backdrop-filter: blur(4px); transition: background 0.2s, color 0.2s, border-color 0.2s; }
+.cv-cam:hover { color: var(--chalk); border-color: rgba(241, 245, 238, 0.5); }
+.cv-cam--on { color: var(--chalk); border-color: rgba(246, 226, 122, 0.7); box-shadow: 0 0 0 1px rgba(246, 226, 122, 0.25); }
+.cv-cam:not(.cv-cam--on) > span:first-child { filter: grayscale(1); opacity: 0.7; }
+.cv-cam:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+@media (max-width: 600px) { .cv-cam__text { display: none; } .cv-cam { padding: 6px 8px; } }
 .cv--nogl > .cv-fallback { display: block; position: absolute; inset: 0; }
 .cv--nogl > canvas { display: none; }
 .ph-3d { width: 100%; aspect-ratio: 3 / 4; max-height: 60vh; }

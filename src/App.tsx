@@ -16,15 +16,24 @@ import { useLandscape } from './rotate'
 import { supportsViewTransitions, viewTransition } from './util'
 
 /** Tabs, in the order they appear (also decides which way the board slides). */
-const VIEWS = ['spin', 'table', 'guess', 'lab', 'chem', 'physics', 'classes'] as const
+const VIEWS = ['spin', 'table', 'guess', 'inorganic', 'lab', 'chem', 'physics', 'classes'] as const
 type View = (typeof VIEWS)[number]
 
 /** What students see on a device that hasn't been unlocked with the teacher password. */
-const STUDENT_VIEWS: View[] = ['table', 'guess', 'lab', 'chem', 'physics']
+const STUDENT_VIEWS: View[] = ['table', 'guess', 'inorganic', 'lab', 'chem', 'physics']
 
 // Hash routes: refreshes keep the page and static hosting (Vercel) needs no rewrites.
 // e.g. #/table, #/guess?set=1,9,17&name=Halogen, #/guess?mine=<set id>
-const HASH: Record<View, string> = { spin: '#/', table: '#/table', guess: '#/guess', lab: '#/lab', chem: '#/chem', physics: '#/physics', classes: '#/classes' }
+const HASH: Record<View, string> = {
+  spin: '#/',
+  table: '#/table',
+  guess: '#/guess',
+  inorganic: '#/inorganic',
+  lab: '#/lab',
+  chem: '#/chem',
+  physics: '#/physics',
+  classes: '#/classes',
+}
 
 interface Route {
   view: View
@@ -103,6 +112,16 @@ const ICONS: Record<View | 'lock' | 'key' | 'rotate' | 'cloud', ReactNode> = {
       <rect x="3" y="3" width="18" height="18" rx="3" />
     </>
   ),
+  inorganic: (
+    <>
+      <path d="M8 3h8M9.5 3v13.5a2.5 2.5 0 0 0 5 0V3" />
+      <path d="M9.5 11h5" />
+      <circle cx="12" cy="14.5" r=".6" />
+      <circle cx="11.2" cy="17" r=".5" />
+      <circle cx="18.5" cy="8" r="1.2" />
+      <circle cx="20" cy="4.5" r=".8" />
+    </>
+  ),
   lab: (
     <>
       <path d="M9 3h6M10 3v6.5L4.6 18.4A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.4-2.6L14 9.5V3" />
@@ -150,7 +169,7 @@ const ICONS: Record<View | 'lock' | 'key' | 'rotate' | 'cloud', ReactNode> = {
   ),
 }
 
-const TAB_LABEL = { spin: 'tabSpin', table: 'tabTable', guess: 'tabGuess', lab: 'tabLab', chem: 'tabChem', physics: 'tabPhysics', classes: 'tabClasses' } as const
+const TAB_LABEL = { spin: 'tabSpin', table: 'tabTable', guess: 'tabGuess', inorganic: 'tabInorganic', lab: 'tabLab', chem: 'tabChem', physics: 'tabPhysics', classes: 'tabClasses' } as const
 
 function TabIcon({ name }: { name: keyof typeof ICONS }) {
   return (
@@ -249,7 +268,16 @@ const SITE_NAME = { vi: 'Lớp KHTN thầy Lê Quang Quí', en: 'Mr. Lê Quang Q
 function useDocumentTitle(view: View) {
   const { t, lang } = useI18n()
   useEffect(() => {
-    const page = { spin: t('appTitle'), table: t('exploreTitle'), guess: t('guessTitle'), lab: t('labTitle'), chem: t('chemTitle'), physics: t('physicsTitle'), classes: t('myClasses') }[view]
+    const page = {
+      spin: t('appTitle'),
+      table: t('exploreTitle'),
+      guess: t('guessTitle'),
+      inorganic: t('inorganicTitle'),
+      lab: t('labTitle'),
+      chem: t('chemTitle'),
+      physics: t('physicsTitle'),
+      classes: t('myClasses'),
+    }[view]
     document.title = `${page} · ${SITE_NAME[lang]}`
   }, [view, lang, t])
 }
@@ -446,8 +474,14 @@ function Screens() {
           <PhysicsHub tool={params.get('tool')} canShare={teacher} key={params.get('tool') ?? ''} />
         ) : view === 'chem' ? (
           <ChemHub tool={params.get('tool')} canShare={teacher} key={params.get('tool') ?? ''} />
-        ) : view === 'lab' ? (
-          <OrganicLab lessonId={params.get('bai')} canShare={teacher} key={params.get('bai') ?? ''} onUseInRoulette={teacher ? addLabQuestions : undefined} />
+        ) : view === 'lab' || view === 'inorganic' ? (
+          <OrganicLab
+            set={view === 'lab' ? 'organic' : 'inorganic'}
+            lessonId={params.get('bai')}
+            canShare={teacher}
+            key={`${view}|${params.get('bai') ?? ''}`}
+            onUseInRoulette={teacher ? addLabQuestions : undefined}
+          />
         ) : view === 'guess' ? (
           <GuessScreen
             key={`${shared ? params.get('set') : ''}|${mine ?? ''}`}

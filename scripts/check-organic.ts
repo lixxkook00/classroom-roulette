@@ -1,6 +1,6 @@
 // Checks the "Lab hữu cơ" lessons: molecules (valence, groups), balanced equations, quiz answers.
 // Run: npx tsx scripts/check-organic.ts
-import { LESSONS, MOLECULES, type Txt } from '../src/data/organic'
+import { LESSONS, MOLECULES, ORGANIC_MOLECULES, type Txt } from '../src/data/organic'
 
 let failed = 0
 const fail = (where: string, msg: string) => {
@@ -11,7 +11,7 @@ const fail = (where: string, msg: string) => {
 /* ---------- molecules ---------- */
 const VALENCE = { C: 4, H: 1, O: 2, N: 3, Cl: 1, R: 1 } as const
 const ELEMENTS = new Set(['C', 'H', 'O', 'N', 'Cl', 'R'])
-for (const m of Object.values(MOLECULES)) {
+for (const m of Object.values(ORGANIC_MOLECULES)) {
   const deg = new Map(m.atoms.map((a) => [a.id, 0]))
   const ids = new Set<string>()
   for (const a of m.atoms) {
@@ -23,7 +23,7 @@ for (const m of Object.values(MOLECULES)) {
     deg.set(a, (deg.get(a) ?? 0) + o)
     deg.set(b, (deg.get(b) ?? 0) + o)
   }
-  for (const a of m.atoms) if (deg.get(a.id) !== VALENCE[a.kind]) fail(m.id, `${a.id} has ${deg.get(a.id)} bonds, needs ${VALENCE[a.kind]}`)
+  for (const a of m.atoms) if (deg.get(a.id) !== VALENCE[a.kind as keyof typeof VALENCE]) fail(m.id, `${a.id} has ${deg.get(a.id)} bonds, needs ${VALENCE[a.kind]}`)
   for (const id of m.group?.atoms ?? []) if (!ids.has(id)) fail(m.id, `group atom ${id} missing`)
   // the molecular formula must match the atoms (skip general formulas with R)
   if (!m.atoms.some((a) => a.kind === 'R')) {
@@ -152,7 +152,7 @@ for (const l of LESSONS) {
   for (let p = 1; p <= periods; p++) if (!l.quiz.some((q) => q.period === p)) fail(w, `no questions for period ${p}`)
 }
 
-console.log(`${LESSONS.length} lessons, ${Object.keys(MOLECULES).length} molecules, ${LESSONS.reduce((n, l) => n + l.reactions.length, 0)} experiments, ${LESSONS.reduce((n, l) => n + l.quiz.length, 0)} questions`)
+console.log(`${LESSONS.length} lessons, ${Object.keys(ORGANIC_MOLECULES).length} molecules, ${LESSONS.reduce((n, l) => n + l.reactions.length, 0)} experiments, ${LESSONS.reduce((n, l) => n + l.quiz.length, 0)} questions`)
 if (failed) {
   console.log(`${failed} organic checks failed`)
   process.exit(1)

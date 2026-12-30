@@ -1,9 +1,17 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { molarMass } from '../../chem/formula'
 import { MOLECULES, type AtomKind, type Lesson, type Molecule } from '../../data/organic'
 import { playLock, playTick, playWin } from '../../sound'
 import { Molecule3D } from './Molecule3D'
 import { Chem } from './shared'
 import { formulaOf, groupShort as shortOf, HILL, soundOn, UI, useL } from './labKit'
+
+/** Counting order: organic molecules in Hill order (C, H, then the rest); inorganic ones as their formula reads (H2SO4: H, S, O). */
+function rankOf(mol: Molecule): (k: AtomKind) => number {
+  if (mol.atoms.some((a) => a.kind === 'C') && !mol.lattice) return (k) => HILL.indexOf(k)
+  const seq: string[] = mol.formula.match(/[A-Z][a-z]?/g) ?? []
+  return (k) => (seq.includes(k) ? seq.indexOf(k) : 99)
+}
 
 /* ---------- Part: the lesson's molecule ---------- */
 export function MoleculePart({ lesson }: { lesson: Lesson }) {
@@ -17,11 +25,15 @@ export function MoleculePart({ lesson }: { lesson: Lesson }) {
 
   useEffect(() => () => window.clearInterval(timer.current), [])
 
-  const order = useMemo(() => [...mol.atoms].sort((a, b) => HILL.indexOf(a.kind) - HILL.indexOf(b.kind)), [mol])
+  const rank = rankOf(mol)
+  const order = useMemo(() => {
+    const r = rankOf(mol)
+    return [...mol.atoms].sort((a, b) => r(a.kind) - r(b.kind))
+  }, [mol])
   const counted = new Map(order.slice(0, count).map((a, i) => [a.id, i + 1]))
   const tally: Partial<Record<AtomKind, number>> = {}
   for (const a of order.slice(0, count)) tally[a.kind] = (tally[a.kind] ?? 0) + 1
-  const kinds = HILL.filter((k) => mol.atoms.some((a) => a.kind === k))
+  const kinds = HILL.filter((k) => mol.atoms.some((a) => a.kind === k)).sort((a, b) => rank(a) - rank(b))
 
   const startCount = () => {
     window.clearInterval(timer.current)
@@ -73,6 +85,8 @@ export function MoleculePart({ lesson }: { lesson: Lesson }) {
             </>
           ) : group && mol.group ? (
             <Chem text={L(mol.group.note)} />
+          ) : mol.lattice ? (
+            <Chem text={L(mol.lattice)} />
           ) : (
             <span className="muted">{L(UI.tapAtom)}</span>
           )}
@@ -91,12 +105,14 @@ export function MoleculePart({ lesson }: { lesson: Lesson }) {
         <div className="row row--wrap">
           {mol.group && (
             <button type="button" className={`btn btn--small${group ? '' : ' btn--warm'}`} onClick={toggleGroup}>
-              {group ? L(UI.hideGroup) : L(UI.showGroup, { g: groupShort })}
+              {group ? L(UI.hideGroup) : L(mol.group?.label.vi.startsWith('gốc') ? UI.showRadical : UI.showGroup, { g: groupShort })}
             </button>
           )}
-          <button type="button" className="btn btn--small" onClick={startCount}>
-            {L(UI.count)}
-          </button>
+          {!mol.lattice && (
+            <button type="button" className="btn btn--small" onClick={startCount}>
+              {L(UI.count)}
+            </button>
+          )}
         </div>
         {count > 0 && (
           <div className="tally" aria-live="polite">
@@ -108,7 +124,7 @@ export function MoleculePart({ lesson }: { lesson: Lesson }) {
             ))}
             {count >= order.length && (
               <span className="tally__result">
-                → <Chem text={tally.R ? mol.formula : formulaOf(tally)} />
+                → <Chem text={tally.R || !tally.C ? mol.formula : formulaOf(tally)} />
               </span>
             )}
           </div>
@@ -128,6 +144,16 @@ export function MoleculePart({ lesson }: { lesson: Lesson }) {
   )
 }
 
+/** "98 g/mol" (comma decimals in Vietnamese). */
+function massText(formula: string, L: ReturnType<typeof useL>): string {
+  try {
+    const m = String(molarMass(formula))
+    return `${L({ vi: m.replace('.', ','), en: m })} g/mol`
+  } catch {
+    return '—'
+  }
+}
+
 /* ---------- Part: comparison worksheet (Phiếu học tập số 1) ---------- */
 export function ComparePart({ lesson }: { lesson: Lesson }) {
   const L = useL()
@@ -138,9 +164,14 @@ export function ComparePart({ lesson }: { lesson: Lesson }) {
     { label: L(UI.rowFormula), value: (m) => m.formula },
     { label: L(UI.rowCondensed), value: (m) => m.condensed },
     { label: L(UI.rowElements), value: (m) => m.elements },
-    { label: L(UI.rowGroup), value: (m) => (m.group ? (shortOf(m.group.label.en) ?? L(m.group.label)) : L(UI.none)) },
   ]
-  const groupsShown = shown.has(3)
+  const groupRow = !lesson.compareRows || !!lesson.groupRow
+  if (groupRow) rows.push({ label: lesson.groupRow ? L(lesson.groupRow) : L(UI.rowGroup), value: (m) => (m.group ? (shortOf(m.group.label.en) ?? L(m.group.label)) : L(UI.none)) })
+  if (lesson.compareMass) rows.push({ label: L(UI.rowMass), value: (m) => massText(m.formula, L) })
+  for (const r of lesson.compareRows ?? []) {
+    rows.push({ label: L(r.label), value: (m) => { const v = r.values[m.id]; return v === undefined ? '—' : typeof v === 'string' ? v : L(v) } })
+  }
+  const groupsShown = groupRow && shown.has(3)
 
   const reveal = (r: number) => {
     if (shown.has(r)) return

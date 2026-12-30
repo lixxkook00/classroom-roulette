@@ -12,10 +12,15 @@ import { easeInOut, lerp, textSprite, textTexture, useThree, YELLOW } from './th
  * flat into the structural formula (letters + thin bonds) and back.
  */
 
-const RADIUS: Record<AtomKind, number> = { C: 0.5, O: 0.47, N: 0.47, Cl: 0.6, H: 0.32, R: 0.66 } // Å-ish
-const COLOR: Record<AtomKind, number> = { C: 0x2f3533, H: 0xf2f4f1, O: 0xd93a2b, N: 0x3b57d6, Cl: 0x48a93c, R: 0xe0a33a }
-const LETTER: Record<AtomKind, string> = { C: '#f1f5ee', H: '#22392f', O: '#ffffff', N: '#ffffff', Cl: '#ffffff', R: '#22392f' }
-const FLAT_LETTER: Record<AtomKind, string> = { C: '#f1f5ee', H: '#f1f5ee', O: '#ff9e8a', N: '#a9b8ff', Cl: '#d4ee8a', R: '#ffd27a' }
+// prettier-ignore
+const RADIUS: Record<AtomKind, number> = { C: 0.5, O: 0.47, N: 0.47, Cl: 0.6, H: 0.32, R: 0.66, S: 0.58, P: 0.56, Si: 0.58, Na: 0.64, K: 0.7, Ca: 0.66, Mg: 0.6, Ba: 0.72, Al: 0.6, Fe: 0.6, Cu: 0.6, Zn: 0.58, Ag: 0.62, Mn: 0.6 } // Å-ish
+// prettier-ignore
+const COLOR: Record<AtomKind, number> = { C: 0x2f3533, H: 0xf2f4f1, O: 0xd93a2b, N: 0x3b57d6, Cl: 0x48a93c, R: 0xe0a33a, S: 0xe8c62e, P: 0xf08a24, Si: 0xd9b48a, Na: 0xa560e8, K: 0x8a45cf, Ca: 0x7fbf5a, Mg: 0x9ad65a, Ba: 0x3f9e6a, Al: 0xb9b2c4, Fe: 0xc8663a, Cu: 0xc87a3a, Zn: 0x7d80b0, Ag: 0xc9ced3, Mn: 0x9c7ac7 }
+const LIGHT = new Set<AtomKind>(['H', 'R', 'S', 'Si', 'Ag', 'Al', 'Mg'])
+const LETTER = (k: AtomKind) => (k === 'C' ? '#f1f5ee' : LIGHT.has(k) ? '#22392f' : '#ffffff')
+// prettier-ignore
+const FLAT: Partial<Record<AtomKind, string>> = { C: '#f1f5ee', H: '#f1f5ee', O: '#ff9e8a', N: '#a9b8ff', Cl: '#d4ee8a', R: '#ffd27a', S: '#ffe27a', P: '#ffbf80', Na: '#d9b3ff', K: '#d0a8ff', Ca: '#b9ef9a', Fe: '#ffb38f', Cu: '#ffc08a' }
+const FLAT_LETTER = (k: AtomKind) => FLAT[k] ?? '#f1f5ee'
 const BOND_R = 0.13
 const UP = new THREE.Vector3(0, 1, 0)
 
@@ -102,9 +107,9 @@ export function Molecule3D({ mol, formula = false, showGroup = false, groupLabel
         mesh.userData.id = a.id
         const outline = new THREE.Mesh(sphereGeo, new THREE.MeshBasicMaterial({ color: YELLOW, side: THREE.BackSide, transparent: true, opacity: 0.95 }))
         outline.visible = false
-        const letter = textSprite(a.kind, { color: LETTER[a.kind], size: r * (a.kind === 'H' ? 1.0 : 1.05) })
+        const letter = textSprite(a.kind, { color: LETTER(a.kind), size: r * (a.kind === 'H' ? 1.0 : 1.05) })
         letter.material.depthTest = true
-        const flatTex = textTexture(a.kind, FLAT_LETTER[a.kind]).tex
+        const flatTex = textTexture(a.kind, FLAT_LETTER(a.kind)).tex
         const ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 48), new THREE.MeshBasicMaterial({ color: YELLOW, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthTest: false }))
         ring.visible = false
         ring.renderOrder = 6

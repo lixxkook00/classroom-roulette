@@ -69,6 +69,7 @@ export function EnergyScene3D(props: EnergyProps) {
       className="nrg-3d"
       label={props.label}
       fallback={props.fallback}
+      autoCam
       setup={(ctx) => {
         const { a, sMax } = live.current
         const hOf = (s: number) => a * s * s
@@ -219,6 +220,16 @@ export function EnergyScene3D(props: EnergyProps) {
           radius: 10,
           extent: new THREE.Vector2(sMax * K + 1.5, (BASE + topH) / 2 + 2.6),
           dir: new THREE.Vector3(0.12, 0.2, 1),
+          // auto camera: while the ball rolls the view drifts gently after it (never while it is being dragged)
+          focus: () => {
+            if (!live.current.running || dragging) return null
+            return {
+              target: new THREE.Vector3(ball.position.x * 0.35, (BASE + topH) / 2 + 0.2 + (ball.position.y - (BASE + topH) / 2) * 0.25, 0),
+              radius: 8,
+              halfW: (sMax * K + 1.5) * 0.72,
+              halfH: ((BASE + topH) / 2 + 2.6) * 0.8,
+            }
+          },
           update: (_dt) => {
             const p = live.current
             const c = P(p.s).addScaledVector(normal(p.s), R + 0.12)
